@@ -4,6 +4,8 @@ An AlphaZero-style agent for Snake on a 20 by 20 grid. A small policy-and-value 
 
 The trained network included here (az_best.pth) plays at about 55 points under full search and about 15 with no search at all.
 
+<p align="center"><img src="../docs/alphazero.gif" alt="AlphaZero agent playing" width="440"></p>
+
 ## How the self-play loop works
 
 Play a game where every move is chosen by tree search. Store each position together with the search's move distribution and the discounted future score. Train the network to imitate the search and to predict the return. The improved network makes the next search stronger, and the cycle repeats.

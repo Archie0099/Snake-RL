@@ -2,7 +2,13 @@
 
 Two reinforcement-learning agents that play Snake on a 20 by 20 grid. I built them to answer a question most Snake projects skip: how much of the score is the neural network actually responsible for, and how much is hand-coded search wearing a neural-network costume. Measuring that honestly is the point of this repository.
 
-![Snake AlphaZero playing](docs/demo.gif)
+The AlphaZero agent learned to play purely by self-play, with no search crutch. The DQN reaches a higher number, but a hand-coded search is doing most of the work, which is the contrast this repository sets out to measure.
+
+<p align="center"><b>AlphaZero, pure self-play with no search, reaching 50</b></p>
+<p align="center"><img src="docs/alphazero.gif" alt="AlphaZero agent playing" width="440"></p>
+
+<p align="center"><b>DQN hybrid, a network plus flood-fill and breadth-first search, reaching 124</b></p>
+<p align="center"><img src="docs/dqn.gif" alt="DQN hybrid playing" width="440"></p>
 
 ## The short version
 

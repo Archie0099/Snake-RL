@@ -2,6 +2,9 @@
 
 Two generations of a Deep Q-Network agent for Snake on a 20 by 20 grid (the theoretical maximum score is 397). This is the project that started the repository: it scores well, but measuring it carefully showed that almost all of the score comes from a hand-coded search layer rather than the network. That finding is what led to the AlphaZero agent in `../snake_alphazero`.
 
+<p align="center"><b>The watch-mode hybrid (network plus flood-fill and breadth-first search) reaching 124</b></p>
+<p align="center"><img src="../docs/dqn.gif" alt="DQN hybrid playing" width="440"></p>
+
 ```
 dqn/
 ├── README.md     overview, how to run, and the one-paragraph finding
