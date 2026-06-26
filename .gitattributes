@@ -1,0 +1,7 @@
+# Normalize text files to LF in the repository
+* text=auto
+
+# Treat model weights and media as binary (never touch line endings)
+*.pth binary
+*.gif binary
+*.png binary
