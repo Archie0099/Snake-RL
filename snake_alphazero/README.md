@@ -28,7 +28,7 @@ snake_alphazero/
 ├── train_az.py     the self-play training loop (checkpointing and resume)
 ├── evaluate.py     headless benchmark (greedy, no exploration noise)
 ├── watch_az.py     pygame viewer with live search
-├── az_best.pth     the trained network (game 2539, best mean-50 of 51)
+├── az_best.pth     the trained network (game 2539, best mean-50 of 51.1)
 └── requirements.txt
 ```
 
@@ -61,7 +61,7 @@ Self-play training writes az_latest.pth every 10 games and on Ctrl+C, and saves 
 
 ## Result
 
-This network was trained to its ceiling. It peaked around game 2539 (best mean-50 of 51, best single game of 78), and a further 1,761 games of self-play produced no improvement, which is the evidence that a network this small had reached its limit. About 55 points is a genuine self-play result: the agent learned to play with only legality masking and a small shaping reward, no hand-coded strategy. It is not directly comparable to the Deep Q-Network hybrid in `../dqn`, whose roughly 95 comes almost entirely from hand-coded search. Pushing meaningfully past 55 would need a larger network trained from scratch, which is a separate project. The design and training details are in REPORT.md.
+This network was trained to its ceiling. It peaked around game 2539 (best mean-50 of 51.1, best single game of 78), and a further 1,761 games of self-play produced no improvement, which is the evidence that a network this small had reached its limit. About 55 points is a genuine self-play result: the agent learned to play with only legality masking and a small shaping reward, no hand-coded strategy. It is not directly comparable to the Deep Q-Network hybrid in `../dqn`, whose roughly 95 comes almost entirely from hand-coded search. Pushing meaningfully past 55 would need a larger network trained from scratch, which is a separate project. The design and training details are in REPORT.md.
 
 ## Tuning knobs
 
