@@ -1,10 +1,10 @@
 """
-watch_hybrid.py — AlphaZero brain + DQN flood-fill safety net.
+watch_hybrid.py - AlphaZero brain + DQN flood-fill safety net.
 
 THE FUSION:
   • The AlphaZero network + MCTS choose the move (the learned "brain").
   • A flood-fill safety net VETOES any move that would trap the snake in a
-    pocket smaller than its own body — the same guard from the DQN project.
+    pocket smaller than its own body - the same guard from the DQN project.
 
 Pure AlphaZero (~55 full strength) dies mainly from late-game self-traps the
 value head doesn't see far enough to avoid. The safety net removes exactly
@@ -91,7 +91,7 @@ def choose_action(sim, mcts):
         # Among safe moves, trust the brain's ranking (MCTS visit counts).
         action = max(safe, key=lambda a: visits[a])
     else:
-        # No safe move — least-bad: keep the most space; if all fatal, brain's pick.
+        # No safe move - least-bad: keep the most space; if all fatal, brain's pick.
         nonfatal = [a for a in (0, 1, 2) if not fatal[a]]
         action = max(nonfatal, key=lambda a: space[a]) if nonfatal else mcts_top
 

@@ -1,5 +1,5 @@
 """
-snake_core.py — fast, dependency-free Snake simulator for MCTS.
+snake_core.py - fast, dependency-free Snake simulator for MCTS.
 
 No pygame, no rendering. Built for thousands of cheap clone() + step()
 calls per move inside the search tree.
@@ -7,12 +7,12 @@ calls per move inside the search tree.
 Reward scheme (AlphaZero version):
     +1.0   eat food
     -1.0   death (collision or starvation)
-    ±0.05  small distance shaping — gives the search tree a gradient
+    ±0.05  small distance shaping - gives the search tree a gradient
            toward food at shallow depths, before the value head has
            learned anything. Tiny vs ±1 so it can't dominate.
 
 The game is DETERMINISTIC except for food placement after eating.
-Inside the tree each clone samples its own food placement — standard
+Inside the tree each clone samples its own food placement - standard
 "determinized" single-player MCTS.
 """
 
@@ -25,7 +25,7 @@ SHAPING    = 0.05
 FOOD_R     = 1.0
 DEATH_R    = -1.0
 
-# Clockwise: RIGHT, DOWN, LEFT, UP — plane order for channels 3-6
+# Clockwise: RIGHT, DOWN, LEFT, UP - plane order for channels 3-6
 DIRS = [(0, 1), (1, 0), (0, -1), (-1, 0)]
 
 
@@ -94,7 +94,7 @@ class SnakeSim:
         return pos in self.snake[:-1]
 
     def fatal_mask(self):
-        """Bool (3,) — True where the action dies immediately.
+        """Bool (3,) - True where the action dies immediately.
         This is move LEGALITY (like chess illegal-move masking), not a
         strategy crutch: no flood fill, no lookahead."""
         return np.array([self.is_fatal(self.next_head(a)) for a in (0, 1, 2)],
@@ -124,7 +124,7 @@ class SnakeSim:
             self.score            += 1
             self.steps_since_food  = 0
             self._place_food()
-            if self.food is None:            # board completely full — perfect game
+            if self.food is None:            # board completely full - perfect game
                 self.done = True
                 return FOOD_R + 5.0, True
             return FOOD_R, False
@@ -136,7 +136,7 @@ class SnakeSim:
     # ── Observation ────────────────────────────────────────────────────────────
 
     def get_state(self):
-        """(7, 20, 20) float32 — same encoding as the DQN v2 project:
+        """(7, 20, 20) float32 - same encoding as the DQN v2 project:
         head | body gradient (neck 1.0 → tail ≈ 0) | food | direction planes."""
         board = np.zeros((N_CHANNELS, GRID, GRID), dtype=np.float32)
         hr, hc = self.snake[0]

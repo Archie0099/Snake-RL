@@ -1,4 +1,4 @@
-"""v1 eval — same 3-way comparison as v2, run inside the Snake/ (v1) folder.
+"""v1 eval - same 3-way comparison as v2, run inside the Snake/ (v1) folder.
 
   A. Watch-mode hybrid  (3-tier BFS search + CNN tie-break)
   B. Training policy     (CNN + flood-fill safety, greedy)

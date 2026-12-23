@@ -1,5 +1,5 @@
 """
-train_az.py — AlphaZero self-play training loop for Snake.
+train_az.py - AlphaZero self-play training loop for Snake.
 
 The loop:  self-play one game with MCTS  →  store (state, search-policy,
 discounted-return) samples  →  train the network on random minibatches
@@ -9,9 +9,9 @@ Run:        python train_az.py            (resumes from az_latest.pth)
 Options:    python train_az.py --sims 96  (search depth per move)
 
 Checkpoints (same scheme as the DQN project):
-  az_latest.pth — every 10 games + on Ctrl+C        → resume from this
-  az_best.pth   — best mean-50 self-play score      → evaluate/watch this
-Replay buffer is NOT saved — each session refills it (first few games).
+  az_latest.pth - every 10 games + on Ctrl+C        → resume from this
+  az_best.pth   - best mean-50 self-play score      → evaluate/watch this
+Replay buffer is NOT saved - each session refills it (first few games).
 """
 
 import os

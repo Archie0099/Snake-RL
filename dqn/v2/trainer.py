@@ -11,7 +11,7 @@ class QTrainer:
                   TARGET net evaluates it. Decoupling selection from
                   evaluation removes the max-operator overestimation bias.
                   (The old version maxed over the target net's own
-                  Q-values — that is vanilla DQN, not Double DQN.)
+                  Q-values - that is vanilla DQN, not Double DQN.)
 
     Action mask : the flood-fill safety filter never executes immediately
                   fatal actions during training, so their Q-values are
@@ -37,12 +37,12 @@ class QTrainer:
         actions             : (B,)   long
         rewards             : (B,)   float
         dones               : (B,)   bool
-        next_invalid        : (B, 3) bool — immediately fatal actions in s'
+        next_invalid        : (B, 3) bool - immediately fatal actions in s'
         weights             : (B,)   PER IS weights, or None
 
         Returns (loss: float, td_errors: np.ndarray (B,))
         """
-        # Q(s, a_taken) — only the taken action enters the loss
+        # Q(s, a_taken) - only the taken action enters the loss
         q_all   = self.model(states)                                   # (B, 3)
         q_taken = q_all.gather(1, actions.view(-1, 1)).squeeze(1)      # (B,)
 
@@ -51,7 +51,7 @@ class QTrainer:
             next_q_online = self.model(next_states)                    # (B, 3)
             masked = next_q_online.masked_fill(next_invalid, float("-inf"))
             # If ALL actions are fatal (snake fully trapped) fall back to
-            # unmasked — those states are doomed and terminal next step.
+            # unmasked - those states are doomed and terminal next step.
             all_inv = next_invalid.all(dim=1, keepdim=True)
             sel     = torch.where(all_inv, next_q_online, masked)
             next_actions = sel.argmax(dim=1)                           # (B,)

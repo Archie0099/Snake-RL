@@ -187,7 +187,7 @@ class SnakeAgent:
             if game._is_wall(nr, nc) or (nr, nc) in body_set:
                 space_counts.append(0)
                 continue
-            # If this move EATS, the tail does NOT vacate — count space
+            # If this move EATS, the tail does NOT vacate - count space
             # with the tail still in place (exclude_tail=False).
             eats  = (nr, nc) == game.food
             count = game.flood_fill_count((nr, nc), exclude_tail=not eats)
@@ -260,7 +260,7 @@ class SnakeAgent:
 
     def _soft_update(self):
         """Polyak averaging: target ← (1−τ)·target + τ·online, every grad
-        step. Smoother than hard syncs — no periodic target-jump cliffs."""
+        step. Smoother than hard syncs - no periodic target-jump cliffs."""
         with torch.no_grad():
             for tp, p in zip(self.target_model.parameters(),
                              self.model.parameters()):

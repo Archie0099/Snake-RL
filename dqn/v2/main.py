@@ -4,9 +4,9 @@ import numpy as np
 from snake_game import SnakeGame
 from agent import SnakeAgent
 
-CKPT_LATEST = "checkpoint_latest.pth"   # rolling save — resume from here
-CKPT_BEST   = "checkpoint_best.pth"     # best mean-100 — watch mode uses this
-OLD_MODEL   = "best_model.pth"          # v1 file (3-channel) — left untouched
+CKPT_LATEST = "checkpoint_latest.pth"   # rolling save - resume from here
+CKPT_BEST   = "checkpoint_best.pth"     # best mean-100 - watch mode uses this
+OLD_MODEL   = "best_model.pth"          # v1 file (3-channel) - left untouched
 
 SAVE_LATEST_EVERY = 100   # games
 PLOT_EVERY        = 100   # games
@@ -34,7 +34,7 @@ def _meta(agent, best_mean, best_score):
 
 
 def train():
-    game  = SnakeGame(render=False)   # no pygame window — much faster
+    game  = SnakeGame(render=False)   # no pygame window - much faster
     agent = SnakeAgent()
 
     best_mean, best_score = 0.0, 0
@@ -78,7 +78,7 @@ def train():
                 action = agent.get_action(board, game)        # flood-fill safe
                 next_board, reward, done = game.step(action)
 
-                # Mask of immediately-fatal actions in the NEW state — the
+                # Mask of immediately-fatal actions in the NEW state - the
                 # trainer uses it to keep ungrounded Q-values out of targets.
                 next_invalid = (game.invalid_action_mask() if not done
                                 else np.zeros(3, dtype=bool))

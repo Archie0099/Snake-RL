@@ -49,7 +49,7 @@ class SnakeAgent:
         """
         self.epsilon = max(0.05, 0.995 ** self.n_games)
 
-        # Get Q-values (always, even when exploring — used for greedy branch)
+        # Get Q-values (always, even when exploring - used for greedy branch)
         with torch.no_grad():
             tensor   = torch.tensor(board, dtype=torch.float32).unsqueeze(0).to(self.device)
             q_values = self.model(tensor).squeeze(0).cpu().numpy()   # (3,)
@@ -79,7 +79,7 @@ class SnakeAgent:
         # Exploit
         if safe_actions:
             return max(safe_actions, key=lambda a: q_values[a])
-        return int(np.argmax(space_counts))        # all unsafe — least bad
+        return int(np.argmax(space_counts))        # all unsafe - least bad
 
     # ── Memory ─────────────────────────────────────────────────────────────────
 

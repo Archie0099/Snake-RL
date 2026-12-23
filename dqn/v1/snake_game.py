@@ -196,19 +196,19 @@ class SnakeGame:
             pygame.draw.line(self.screen, GRID_COLOR, (i*cs, 0),  (i*cs, gs*cs))
             pygame.draw.line(self.screen, GRID_COLOR, (0, i*cs),  (gs*cs, i*cs))
 
-        # Food — bright red with white highlight dot
+        # Food - bright red with white highlight dot
         fr, fc = self.food
         pygame.draw.rect(self.screen, FOOD_COLOR,
                          (fc*cs+2, fr*cs+2, cs-4, cs-4), border_radius=4)
         pygame.draw.circle(self.screen, (255, 200, 200),
                            (fc*cs + cs//3, fr*cs + cs//3), 3)
 
-        # Snake — head → body gradient → distinct tail
+        # Snake - head → body gradient → distinct tail
         for i, (r, c) in enumerate(self.snake):
             if i == 0:
                 color = (80, 255, 80)          # bright lime head
             elif i == n - 1:
-                color = (0, 40, 10)          # teal tail — clearly distinct
+                color = (0, 40, 10)          # teal tail - clearly distinct
             else:
                 ratio = i / max(n - 1, 1)     # 0 at neck → 1 at tail
                 g = int(190 - 130 * ratio)     # 190 → 60
@@ -216,7 +216,7 @@ class SnakeGame:
             pygame.draw.rect(self.screen, color,
                              (c*cs+1, r*cs+1, cs-2, cs-2), border_radius=3)
 
-        # Eyes on head — two small white dots offset in direction of travel
+        # Eyes on head - two small white dots offset in direction of travel
         hr, hc   = self.snake[0]
         dr, dc   = self.direction.value
         # Perpendicular offset for two eyes

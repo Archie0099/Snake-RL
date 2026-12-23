@@ -6,7 +6,7 @@ import os
 class CNNQNet(nn.Module):
     """
     Input : (batch, 3, 20, 20)
-    Output: (batch, 3)  — Q-values for [straight, right, left]
+    Output: (batch, 3)  - Q-values for [straight, right, left]
 
     Conv block keeps spatial dims at 20×20 (padding=1, no pooling).
     Flat size: 64 × 20 × 20 = 25 600.

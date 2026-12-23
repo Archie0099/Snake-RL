@@ -1,5 +1,5 @@
 """
-evaluate.py — headless benchmark for the AlphaZero agent.
+evaluate.py - headless benchmark for the AlphaZero agent.
 
 Runs full-strength play (no Dirichlet noise, greedy move selection) and
 reports the honest score. Use this to track real progress between

@@ -21,7 +21,7 @@ class Direction(Enum):
     DOWN  = ( 1,  0)
 
 
-# Clockwise order — also defines the direction-plane channel order (ch 3..6)
+# Clockwise order - also defines the direction-plane channel order (ch 3..6)
 CW = [Direction.RIGHT, Direction.DOWN, Direction.LEFT, Direction.UP]
 
 
@@ -121,7 +121,7 @@ class SnakeGame:
             self.snake.pop()
             nr, nc = new_head
             new_dist = abs(nr - fr) + abs(nc - fc)
-            # Small shaping signal — guides early learning without drowning
+            # Small shaping signal - guides early learning without drowning
             # out the real objective (±10) at long snake lengths.
             reward = SHAPING if new_dist < old_dist else -SHAPING
 
@@ -135,13 +135,13 @@ class SnakeGame:
         """Returns np.ndarray shape (7, 20, 20), dtype float32.
 
         Ch0 : head (binary)
-        Ch1 : body gradient — neck = 1.0, decreasing linearly to tail ≈ 0.
+        Ch1 : body gradient - neck = 1.0, decreasing linearly to tail ≈ 0.
               Encodes segment ORDER, so the net knows the direction of travel
               (neck = max value next to head) and which cell vacates next (tail).
               A flat binary mask hides both.
         Ch2 : food (binary)
         Ch3-6 : current direction, one-hot constant planes
-                (order: RIGHT, DOWN, LEFT, UP — matches CW).
+                (order: RIGHT, DOWN, LEFT, UP - matches CW).
                 Actions are RELATIVE (straight/right/left), so the net must
                 know the absolute direction to interpret them. AlphaZero uses
                 the same constant-plane trick for side-to-move.
@@ -162,7 +162,7 @@ class SnakeGame:
         return board
 
     def invalid_action_mask(self):
-        """Bool array (3,) — True where the action is immediately fatal
+        """Bool array (3,) - True where the action is immediately fatal
         (wall or body). Used to mask the bootstrap max in the Q-target:
         the safety filter never takes these actions during training, so
         their Q-values are ungrounded and must not leak into targets.
@@ -177,7 +177,7 @@ class SnakeGame:
     def flood_fill_count(self, start_pos, exclude_tail=True):
         """BFS from start_pos; return number of reachable cells.
 
-        exclude_tail=True assumes the tail vacates next tick — correct for a
+        exclude_tail=True assumes the tail vacates next tick - correct for a
         normal move. Pass exclude_tail=False when the evaluated move EATS the
         food (snake grows, tail stays put).
         """
@@ -234,14 +234,14 @@ class SnakeGame:
             pygame.draw.line(self.screen, GRID_COLOR, (i*cs, 0), (i*cs, gs*cs))
             pygame.draw.line(self.screen, GRID_COLOR, (0, i*cs), (gs*cs, i*cs))
 
-        # Food — bright red with highlight dot
+        # Food - bright red with highlight dot
         fr, fc = self.food
         pygame.draw.rect(self.screen, FOOD_COLOR,
                          (fc*cs+2, fr*cs+2, cs-4, cs-4), border_radius=4)
         pygame.draw.circle(self.screen, (255, 200, 200),
                            (fc*cs + cs//3, fr*cs + cs//3), 3)
 
-        # Snake — head → body gradient → distinctly dark tail
+        # Snake - head → body gradient → distinctly dark tail
         for i, (r, c) in enumerate(self.snake):
             if i == 0:
                 color = (80, 255, 80)

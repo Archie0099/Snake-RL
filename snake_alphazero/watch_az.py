@@ -1,11 +1,11 @@
 """
-watch_az.py — watch the AlphaZero agent play, with live MCTS per move.
+watch_az.py - watch the AlphaZero agent play, with live MCTS per move.
 
     python watch_az.py                 # 96 sims/move
     python watch_az.py --sims 200      # stronger, slower
 
 Works even with NO checkpoint: an untrained net + search + legality
-masking already plays respectably — that's the Phase-2 sanity check.
+masking already plays respectably - that's the Phase-2 sanity check.
 
 Controls:  ↑/= faster · ↓/- slower · Q/Esc quit
 """

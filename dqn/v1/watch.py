@@ -71,17 +71,17 @@ def _smart_action(board, game, model, device):
     """
     Three-tier decision hierarchy:
 
-    Tier 1 — A* to food (if safe, or desperate)
+    Tier 1 - A* to food (if safe, or desperate)
         Safe = tail still reachable after eating (prevents late-game traps).
         Desperate = 55%+ of timeout used → eat now regardless, or die anyway.
 
-    Tier 2 — Maximize accessible space
+    Tier 2 - Maximize accessible space
         Among safe moves, pick the one with the most reachable cells via
         flood fill. This is smarter than raw tail-chasing: the snake
         dynamically opens up space rather than mechanically circling.
         When tied, the CNN breaks the tie (uses learned intuition).
 
-    Tier 3 — Least bad
+    Tier 3 - Least bad
         All moves are unsafe. Pick the one that keeps the most space.
     """
     tail         = game.snake[-1]
@@ -94,7 +94,7 @@ def _smart_action(board, game, model, device):
     food_action = _bfs_action(game, food)
     if food_action is not None:
         if desperate:
-            # Running out of time — eat now or die from timeout
+            # Running out of time - eat now or die from timeout
             return food_action
 
         new_head         = game.get_next_head(food_action)

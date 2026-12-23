@@ -1,9 +1,9 @@
 """
-aznet.py — policy-value network for AlphaZero Snake.
+aznet.py - policy-value network for AlphaZero Snake.
 
 Deliberately SMALL (~150k params, ~90× smaller than the DQN net):
 MCTS calls it ~100 times per move, so per-call speed is everything.
-Search depth substitutes for network depth — that's the AlphaZero trade.
+Search depth substitutes for network depth - that's the AlphaZero trade.
 
 Two heads:
     policy : 3 logits over [straight, right, left]

@@ -11,16 +11,16 @@ class CNNQNet(nn.Module):
     Dueling CNN Q-network for Snake.
 
     Input : (batch, 7, 20, 20)
-      Ch0   — head (binary)
-      Ch1   — body gradient (neck 1.0 → tail ≈ 0; encodes order/direction/tail)
-      Ch2   — food (binary)
-      Ch3-6 — current direction, one-hot constant planes
+      Ch0   - head (binary)
+      Ch1   - body gradient (neck 1.0 → tail ≈ 0; encodes order/direction/tail)
+      Ch2   - food (binary)
+      Ch3-6 - current direction, one-hot constant planes
 
     Output: (batch, 3)  Q-values for [straight, right, left]
 
     Dueling head: Q(s,a) = V(s) + A(s,a) − mean_a A(s,a).
     The state-value stream learns "how good is this position" once, instead
-    of three times — speeds up learning since most Snake states have very
+    of three times - speeds up learning since most Snake states have very
     similar Q-values across the three actions.
 
     Total parameters: ~13.2 M
@@ -59,7 +59,7 @@ class CNNQNet(nn.Module):
 
     def load(self, path):
         """Load weights; returns metadata dict (empty for bare state_dicts).
-        weights_only=True — safe loading, no arbitrary code execution."""
+        weights_only=True - safe loading, no arbitrary code execution."""
         device = next(self.parameters()).device
         ckpt   = torch.load(path, map_location=device, weights_only=True)
         if isinstance(ckpt, dict) and "model" in ckpt:

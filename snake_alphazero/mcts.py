@@ -1,16 +1,16 @@
 """
-mcts.py — single-player Monte-Carlo Tree Search with PUCT, for Snake.
+mcts.py - single-player Monte-Carlo Tree Search with PUCT, for Snake.
 
 Key properties:
-  • Discounted backups: Q(s,a) = r + γ·V(child) — required because Snake
+  • Discounted backups: Q(s,a) = r + γ·V(child) - required because Snake
     episodes are thousands of steps long (γ = 0.99).
   • Min-max Q normalization (MuZero-style): returns are unbounded-ish, so
     Q is rescaled to [0,1] inside the tree before mixing with the prior
-    term — otherwise c_puct would need constant retuning.
+    term - otherwise c_puct would need constant retuning.
   • Lazy materialization: a child's simulator state is only cloned+stepped
     the first time the search walks into it.
   • Batched leaf evaluation with virtual loss: up to `batch` leaves are
-    collected per network call — the big GPU speedup.
+    collected per network call - the big GPU speedup.
   • Legality masking: immediately fatal moves get prior 0 (like chess
     illegal-move masking). No flood fill, no strategy crutches.
   • Dirichlet noise at the root during self-play for exploration.

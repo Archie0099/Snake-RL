@@ -19,7 +19,7 @@ def _setup_plot():
 
 
 def train():
-    game  = SnakeGame(render=False)   # no pygame window — much faster
+    game  = SnakeGame(render=False)   # no pygame window - much faster
     agent = SnakeAgent()
 
     if os.path.exists(BEST_MODEL_PATH):
