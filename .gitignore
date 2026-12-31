@@ -1,5 +1,7 @@
 # Python
 __pycache__/
+*.nbi
+*.nbc
 *.py[cod]
 *.egg-info/
 .venv/
@@ -22,3 +24,6 @@ Thumbs.db
 # Tests
 .pytest_cache/
 .hypothesis/
+
+# Training output of snake_fast
+snake_fast/runs*/

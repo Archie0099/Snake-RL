@@ -1,0 +1,81 @@
+import json
+import subprocess
+import sys
+
+import numpy as np
+import torch
+
+from conftest import ROOT
+
+sys.path.insert(0, str(ROOT / "snake_fast"))
+import engine as E  # noqa: E402
+import evaluate as V  # noqa: E402
+import net  # noqa: E402
+import train  # noqa: E402
+
+
+def positions(n=128, moves=60):
+    g, rng = E.Games(n, seed=3), np.random.default_rng(3)
+    for _ in range(moves):
+        x, legal = g.observe()
+        g.step(np.argmax(legal * rng.random(legal.shape), 1))
+    x, legal = g.observe()
+    return x.copy(), legal.copy()
+
+
+def test_compiled_network_matches_pytorch(tmp_path):
+    torch.manual_seed(1)
+    agent = net.Agent()
+    torch.nn.init.normal_(agent.policy[-1].weight)
+    net.export(agent, tmp_path / "a.npz")
+    w = net.load_weights(tmp_path / "a.npz")
+    x, legal = positions()
+    want = agent.policy(torch.from_numpy(x)).squeeze(-1).detach().numpy()
+    got = np.empty(3, np.float32)
+    for i in range(len(x)):
+        net.score_moves(x[i], legal[i], w, got)
+        assert np.allclose(got[legal[i]], want[i][legal[i]], atol=1e-4)
+        assert (got[~legal[i]] < -1e8).all()
+
+
+def test_policy_never_picks_an_illegal_move_and_survives_dead_ends():
+    x, legal = (torch.from_numpy(z) for z in positions())
+    legal[0] = False                                   # boxed in: no legal move at all
+    logp, value = net.Agent()(x, legal)
+    assert torch.isfinite(logp[0]).all() and torch.isfinite(value).all()
+    assert (logp.exp()[1:][~legal[1:]] < 1e-6).all()
+
+
+def test_advantages_match_the_definition():
+    rng = np.random.default_rng(0)
+    T, B = 9, 4
+    rew, val = rng.normal(size=(T, B)), rng.normal(size=(T, B))
+    done, last = (rng.random((T, B)) < 0.2).astype(float), rng.normal(size=B)
+    got = train.advantages(rew, val, done, last)
+    for b in range(B):
+        for t in range(T):
+            total, weight = 0.0, 1.0
+            for k in range(t, T):
+                nxt = last[b] if k == T - 1 else val[k + 1, b]
+                total += weight * (rew[k, b] + train.GAMMA * nxt * (1 - done[k, b]) - val[k, b])
+                if done[k, b]:
+                    break
+                weight *= train.GAMMA * train.LAMBDA
+            assert abs(total - got[t, b]) < 1e-9
+
+
+def test_games_are_scored_once_and_reproducible():
+    w = V.random_weights()
+    a, b = V.play_games(w, 8, seed=4), V.play_games(w, 8, seed=4)
+    assert (a["end"] > 0).all()
+    assert (a["score"] == b["score"]).all() and (a["steps"] == b["steps"]).all()
+
+
+def test_training_runs_saves_and_resumes(tmp_path):
+    def run(*extra):
+        subprocess.run([sys.executable, str(ROOT / "snake_fast" / "train.py"), "--games", "16", "--steps", "16",
+                        "--batch", "64", "--out", str(tmp_path), *extra], check=True, capture_output=True, timeout=100)
+        return torch.load(tmp_path / "last.pt", weights_only=True)
+    first = run("--hours", "0.001")
+    second = run("--hours", "0.002", "--resume")
+    assert second["frames"] > first["frames"] > 0

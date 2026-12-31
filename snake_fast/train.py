@@ -1,0 +1,150 @@
+"""
+train.py - teach the agent from scratch by playing itself (PPO).
+
+    python train.py --hours 2.5        # starts from random weights
+    python train.py --hours 1 --resume
+
+Reward: +1 per food, -1 for dying, +5 for filling the board. No examples, no
+teacher and no distance shaping. Writes to --out:
+    agent.npz    best policy so far by greedy test games (this is what plays)
+    last.pt      everything needed to resume
+    history.jsonl  one line per report
+"""
+
+import argparse
+import json
+import os
+import time
+
+import numpy as np
+import torch
+
+import engine as E
+from evaluate import play_games
+from net import Agent, export, load_weights
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAMMA, LAMBDA, CLIP = 0.997, 0.95, 0.2
+FOOD, DEATH, WIN = 1.0, -1.0, 5.0
+
+
+def advantages(rew, val, done, last_val):
+    """Generalised advantage estimation over a (steps, games) block."""
+    adv, g = np.zeros_like(rew), np.zeros(rew.shape[1], np.float32)
+    nxt = last_val
+    for t in reversed(range(len(rew))):
+        alive = 1.0 - done[t]
+        g = rew[t] + GAMMA * nxt * alive - val[t] + GAMMA * LAMBDA * alive * g
+        adv[t], nxt = g, val[t]
+    return adv
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--hours", type=float, default=2.5)
+    ap.add_argument("--games", type=int, default=512)
+    ap.add_argument("--steps", type=int, default=128)
+    ap.add_argument("--epochs", type=int, default=3)
+    ap.add_argument("--batch", type=int, default=4096)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--test-every", type=float, default=8.0, help="minutes between greedy tests")
+    ap.add_argument("--out", default=os.path.join(HERE, "runs"))
+    ap.add_argument("--resume", action="store_true")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    f_agent, f_last, f_hist = (os.path.join(a.out, n) for n in ("agent.npz", "last.pt", "history.jsonl"))
+
+    torch.manual_seed(a.seed)
+    agent = Agent()
+    opt = torch.optim.Adam(agent.parameters(), lr=a.lr, eps=1e-5)
+    spent, frames, best = 0.0, 0, -1.0
+    if a.resume and os.path.exists(f_last):
+        ck = torch.load(f_last, weights_only=True)
+        agent.load_state_dict(ck["agent"])
+        opt.load_state_dict(ck["opt"])
+        spent, frames, best = ck["spent"], ck["frames"], ck["best"]
+    games = E.Games(a.games, seed=a.seed + int(spent))
+    shape = (a.steps, a.games)
+    X = np.zeros(shape + (3, E.N_FEAT), np.float32)
+    LEG = np.zeros(shape + (3,), np.bool_)
+    ACT, LOGP = np.zeros(shape, np.int64), np.zeros(shape, np.float32)
+    VAL, REW, DONE = (np.zeros(shape, np.float32) for _ in range(3))
+    recent, t0, budget = [], time.time() - spent, a.hours * 3600
+    last_report = last_test = time.time()
+
+    def save():
+        torch.save({"agent": agent.state_dict(), "opt": opt.state_dict(),
+                    "spent": time.time() - t0, "frames": frames, "best": best}, f_last)
+
+    try:
+        while time.time() - t0 < budget:
+            left = max(0.0, 1.0 - (time.time() - t0) / budget)
+            for g in opt.param_groups:
+                g["lr"] = a.lr * (0.05 + 0.95 * left)
+            ent_coef = 0.001 + 0.009 * left
+
+            # play
+            for t in range(a.steps):
+                x, legal = games.observe()
+                X[t], LEG[t] = x, legal
+                with torch.no_grad():
+                    logp, v = agent(torch.from_numpy(X[t]), torch.from_numpy(LEG[t]))
+                    act = torch.multinomial(logp.exp(), 1)
+                ACT[t], LOGP[t], VAL[t] = act[:, 0].numpy(), logp.gather(1, act)[:, 0].numpy(), v.numpy()
+                ate, done = games.step(ACT[t])
+                REW[t] = FOOD * ate + np.where(done == E.WON, WIN, np.where(done > 0, DEATH, 0.0))
+                DONE[t] = done > 0
+                recent += [(int(s), int(d)) for s, d in zip(games.final_score[done > 0], done[done > 0])]
+            x, legal = games.observe()
+            with torch.no_grad():
+                last_v = agent(torch.from_numpy(x), torch.from_numpy(legal))[1].numpy()
+            frames += a.steps * a.games
+            adv = advantages(REW, VAL, DONE, last_v)
+            ret = adv + VAL
+
+            # learn
+            flat = [torch.from_numpy(z.reshape((-1,) + z.shape[2:])) for z in (X, LEG, ACT, LOGP, adv, ret)]
+            n = len(flat[0])
+            for _ in range(a.epochs):
+                for idx in torch.randperm(n).split(a.batch):
+                    bx, bl, ba, bp, bd, br = (z[idx] for z in flat)
+                    logp, v = agent(bx, bl)
+                    ratio = (logp.gather(1, ba[:, None])[:, 0] - bp).exp()
+                    bd = (bd - bd.mean()) / (bd.std() + 1e-8)
+                    pg = -torch.min(ratio * bd, ratio.clamp(1 - CLIP, 1 + CLIP) * bd).mean()
+                    ent = -(logp.exp() * logp).sum(1).mean()
+                    loss = pg + 0.005 * (v - br).pow(2).mean() - ent_coef * ent
+                    opt.zero_grad()
+                    loss.backward()
+                    torch.nn.utils.clip_grad_norm_(agent.parameters(), 0.5)
+                    opt.step()
+
+            now = time.time()
+            if now - last_report > 60:
+                last_report = now
+                recent = recent[-400:]
+                s = [r[0] for r in recent] or [0]
+                row = dict(min=round((now - t0) / 60, 1), frames=frames, mean=round(float(np.mean(s)), 1),
+                           max=max(s), entropy=round(ent.item(), 3),
+                           starved=sum(r[1] == E.STARVED for r in recent), won=sum(r[1] == E.WON for r in recent))
+                if now - last_test > a.test_every * 60:
+                    last_test = now
+                    tmp = os.path.join(a.out, "candidate.npz")
+                    export(agent, tmp)
+                    r = play_games(load_weights(tmp), 64, seed=12345, max_seconds=60)
+                    row["greedy"] = round(float(r["score"].mean()), 1)
+                    if row["greedy"] > best:
+                        best = row["greedy"]
+                        export(agent, f_agent, frames=frames, greedy=best)
+                    save()
+                with open(f_hist, "a") as f:
+                    f.write(json.dumps(row) + "\n")
+                print(row, flush=True)
+    except KeyboardInterrupt:
+        print("stopped, progress saved")
+    save()
+
+
+if __name__ == "__main__":
+    main()
