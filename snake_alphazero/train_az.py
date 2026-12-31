@@ -26,8 +26,9 @@ from snake_core import SnakeSim
 from aznet import PolicyValueNet, V_MAX
 from mcts import MCTS, select_action, GAMMA
 
-CKPT_LATEST = "az_latest.pth"
-CKPT_BEST   = "az_best.pth"
+HERE        = os.path.dirname(os.path.abspath(__file__))
+CKPT_LATEST = os.path.join(HERE, "az_latest.pth")
+CKPT_BEST   = os.path.join(HERE, "az_best.pth")
 
 SIMS_DEFAULT   = 64       # MCTS simulations per move during self-play
 MCTS_BATCH     = 8        # leaves per network call inside the tree
@@ -99,7 +100,10 @@ def selfplay_game(net, device, sims, rng):
         rewards.append(r)
 
     # Discounted return-to-go targets: z_t = r_t + γ·z_{t+1}
-    zs, g = np.zeros(len(rewards), dtype=np.float32), 0.0
+    # A game stopped by the step cap has not ended, so its tail is worth what the
+    # network expects from here, not 0.
+    g = 0.0 if sim.done else float(net.infer(sim.get_state()[None], device)[1][0])
+    zs = np.zeros(len(rewards), dtype=np.float32)
     for i in reversed(range(len(rewards))):
         g     = rewards[i] + GAMMA * g
         zs[i] = g
@@ -166,7 +170,7 @@ def _load_train_state(ckpt_path, opt):
     if not os.path.exists(p):
         return []
     try:
-        st = torch.load(p, map_location="cpu", weights_only=False)
+        st = torch.load(p, map_location="cpu", weights_only=True)
         opt.load_state_dict(st["optimizer"])
         sc = list(st.get("scores", []))
         print(f"  -> restored optimizer + {len(sc)} recent scores from {p}")

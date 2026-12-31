@@ -59,8 +59,7 @@ class SnakeGame:
             for c in range(self.grid_size)
             if (r, c) not in body_set
         ]
-        if empty:
-            self.food = random.choice(empty)
+        self.food = random.choice(empty) if empty else None   # None = board full
 
     # ── Direction helpers ──────────────────────────────────────────────────────
 
@@ -117,6 +116,10 @@ class SnakeGame:
             self.steps_since_food = 0
             reward = 10.0
             self._place_food()
+            if self.food is None:          # every cell filled: perfect game
+                if self.render_mode:
+                    self._render()
+                return self.get_state(), reward, True
         else:
             self.snake.pop()
             nr, nc = new_head
@@ -155,8 +158,9 @@ class SnakeGame:
         for i, (r, c) in enumerate(self.snake[1:], start=1):
             board[1, r, c] = (L - i) / max(L - 1, 1)   # neck 1.0 → tail 1/(L-1)
 
-        fr, fc = self.food
-        board[2, fr, fc] = 1.0
+        if self.food is not None:
+            fr, fc = self.food
+            board[2, fr, fc] = 1.0
 
         board[3 + CW.index(self.direction), :, :] = 1.0
         return board
@@ -235,11 +239,12 @@ class SnakeGame:
             pygame.draw.line(self.screen, GRID_COLOR, (0, i*cs), (gs*cs, i*cs))
 
         # Food - bright red with highlight dot
-        fr, fc = self.food
-        pygame.draw.rect(self.screen, FOOD_COLOR,
-                         (fc*cs+2, fr*cs+2, cs-4, cs-4), border_radius=4)
-        pygame.draw.circle(self.screen, (255, 200, 200),
-                           (fc*cs + cs//3, fr*cs + cs//3), 3)
+        if self.food is not None:
+            fr, fc = self.food
+            pygame.draw.rect(self.screen, FOOD_COLOR,
+                             (fc*cs+2, fr*cs+2, cs-4, cs-4), border_radius=4)
+            pygame.draw.circle(self.screen, (255, 200, 200),
+                               (fc*cs + cs//3, fr*cs + cs//3), 3)
 
         # Snake - head → body gradient → distinctly dark tail
         for i, (r, c) in enumerate(self.snake):

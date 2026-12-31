@@ -36,7 +36,7 @@ from snake_core import SnakeSim, DIRS, GRID
 from aznet import PolicyValueNet
 from mcts import MCTS
 
-CKPT = "az_best.pth"
+CKPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "az_best.pth")
 CELL = 30
 SPEED_MIN, SPEED_MAX, SPEED_STEP = 1, 120, 3
 
@@ -173,7 +173,6 @@ def watch():
         mcts = MCTS(net, device, sims=args.sims, batch=8, rng=rng)
         n += 1
         moves = saves = 0
-        pos_history = deque(maxlen=40)
 
         while not sim.done:
             for event in pygame.event.get():

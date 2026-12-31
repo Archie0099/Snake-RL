@@ -16,7 +16,7 @@ import watch as W
 
 device = torch.device("cpu")
 model = CNNQNet().to(device)
-meta = model.load("checkpoint_best.pth")
+meta = model.load(W.CKPT_BEST)
 model.eval()
 print(f"loaded checkpoint_best.pth meta={meta}\n", flush=True)
 

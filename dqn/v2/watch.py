@@ -6,8 +6,9 @@ from collections import deque
 from snake_game import SnakeGame, Direction
 from model import CNNQNet
 
-CKPT_BEST   = "checkpoint_best.pth"
-CKPT_LATEST = "checkpoint_latest.pth"
+HERE        = os.path.dirname(os.path.abspath(__file__))
+CKPT_BEST   = os.path.join(HERE, "checkpoint_best.pth")
+CKPT_LATEST = os.path.join(HERE, "checkpoint_latest.pth")
 SPEED_MIN, SPEED_MAX, SPEED_STEP = 5, 3000, 10
 DESPERATION_RATIO = 0.55   # after 55% of timeout budget, force food-seeking
 

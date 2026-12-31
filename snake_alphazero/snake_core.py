@@ -31,10 +31,11 @@ DIRS = [(0, 1), (1, 0), (0, -1), (-1, 0)]
 
 class SnakeSim:
     __slots__ = ("snake", "dir_idx", "food", "score",
-                 "steps_since_food", "steps", "done", "rng")
+                 "steps_since_food", "steps", "done", "rng", "fork_rng")
 
     def __init__(self, seed=None):
-        self.rng = random.Random(seed)
+        self.rng = random.Random(seed)              # real food placement
+        self.fork_rng = random.Random(None if seed is None else f"fork-{seed}")
         self.reset()
 
     # ── Lifecycle ──────────────────────────────────────────────────────────────
@@ -51,8 +52,9 @@ class SnakeSim:
         return self.get_state()
 
     def clone(self):
-        """Cheap copy with an independent RNG stream (food placement
-        inside the tree must not consume the real game's randomness)."""
+        """Cheap copy with an independent RNG stream. Seeds come from fork_rng,
+        never from rng: drawing from rng would make the real food sequence
+        depend on how much was searched."""
         c = SnakeSim.__new__(SnakeSim)
         c.snake            = list(self.snake)
         c.dir_idx          = self.dir_idx
@@ -61,7 +63,8 @@ class SnakeSim:
         c.steps_since_food = self.steps_since_food
         c.steps            = self.steps
         c.done             = self.done
-        c.rng              = random.Random(self.rng.random())
+        c.rng              = random.Random(self.fork_rng.random())
+        c.fork_rng         = c.rng          # only matters inside the tree
         return c
 
     def _place_food(self):

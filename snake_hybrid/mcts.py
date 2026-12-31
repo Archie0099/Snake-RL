@@ -45,12 +45,13 @@ class MinMaxStats:
 
 
 class Node:
-    __slots__ = ("prior", "n", "w", "reward", "done", "sim", "children")
+    __slots__ = ("prior", "n", "w", "pending", "reward", "done", "sim", "children")
 
     def __init__(self, prior):
         self.prior    = prior
         self.n        = 0
         self.w        = 0.0
+        self.pending  = 0      # visits in flight, still carrying virtual loss
         self.reward   = 0.0    # reward on the edge INTO this node
         self.done     = False
         self.sim      = None   # SnakeSim, materialized lazily
@@ -183,12 +184,18 @@ class MCTS:
         for node in path:
             node.n += 1
             node.w -= VLOSS_W
+            node.pending += 1
 
     def _backup(self, path, leaf_value, minmax):
         g = leaf_value
         for node in reversed(path):
             node.w += VLOSS_W + g          # revert virtual loss, add return
-            minmax.update(node.reward + self.gamma * node.q())
+            node.pending -= 1
+            # Other leaves of this batch may still hold virtual loss here. Leave
+            # it out: MinMaxStats never forgets, so one fake low would squash
+            # the Q range for the rest of the search.
+            q = (node.w + VLOSS_W * node.pending) / (node.n - node.pending)
+            minmax.update(node.reward + self.gamma * q)
             g = node.reward + self.gamma * g
 
     # ── Root noise ─────────────────────────────────────────────────────────────

@@ -20,8 +20,9 @@ from snake_core import SnakeSim, DIRS, GRID
 from aznet import PolicyValueNet
 from mcts import MCTS
 
-CKPT_BEST   = "az_best.pth"
-CKPT_LATEST = "az_latest.pth"
+HERE        = os.path.dirname(os.path.abspath(__file__))
+CKPT_BEST   = os.path.join(HERE, "az_best.pth")
+CKPT_LATEST = os.path.join(HERE, "az_latest.pth")
 CELL = 30
 SPEED_MIN, SPEED_MAX, SPEED_STEP = 1, 60, 3
 
