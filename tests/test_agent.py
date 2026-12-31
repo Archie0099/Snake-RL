@@ -79,3 +79,17 @@ def test_training_runs_saves_and_resumes(tmp_path):
     first = run("--hours", "0.001")
     second = run("--hours", "0.002", "--resume")
     assert second["frames"] > first["frames"] > 0
+
+
+def test_saved_positions_are_copies_and_restart_exactly():
+    g = E.Games(32, seed=8)
+    pool = train.Positions(0)
+    assert not pool.restart(g, 0)
+    pool.save(g, min_len=3)
+    x, _ = g.observe()
+    x = x.copy()
+    for _ in range(50):
+        g.step(np.argmax(g.observe()[1], 1))
+    assert pool.restart(g, 0)
+    again, _ = g.observe()
+    assert any((again[0] == row).all() for row in x)   # playing on did not touch the copy

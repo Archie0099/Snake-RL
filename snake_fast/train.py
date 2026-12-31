@@ -5,7 +5,9 @@ train.py - teach the agent from scratch by playing itself (PPO).
     python train.py --hours 1 --resume
 
 Reward: +1 per food, -1 for dying, +5 for filling the board. No examples, no
-teacher and no distance shaping. Writes to --out:
+teacher and no distance shaping. A new agent dies long before the board gets
+crowded, so half of the new games start from longer positions the agent reached
+itself earlier in training (see Positions). Writes to --out:
     agent.npz    best policy so far by greedy test games (this is what plays)
     last.pt      everything needed to resume
     history.jsonl  one line per report
@@ -24,7 +26,7 @@ from evaluate import play_games
 from net import Agent, export, load_weights
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GAMMA, LAMBDA, CLIP = 0.997, 0.95, 0.2
+GAMMA, LAMBDA, CLIP = 0.998, 0.97, 0.2
 FOOD, DEATH, WIN = 1.0, -1.0, 5.0
 
 
@@ -39,6 +41,35 @@ def advantages(rew, val, done, last_val):
     return adv
 
 
+class Positions:
+    """Positions from the agent's own games, grouped by snake length. Drawing a
+    length first and a position second gives rare long snakes as much practice as
+    common short ones."""
+
+    WIDTH, KEEP = 20, 256
+
+    def __init__(self, seed=0):
+        self.rng = np.random.default_rng(seed)
+        self.groups = {}
+
+    def save(self, games, count=24, min_len=60):
+        for i in self.rng.permutation(np.flatnonzero(games.st[:, E.LEN] >= min_len))[:count]:
+            group = self.groups.setdefault(int(games.st[i, E.LEN]) // self.WIDTH, [])
+            item = games.stamp[i].copy(), games.body[i].copy(), games.st[i].copy()
+            if len(group) < self.KEEP:
+                group.append(item)
+            else:
+                group[self.rng.integers(self.KEEP)] = item
+
+    def restart(self, games, i):
+        """Put a saved position into slot i. False if there is none yet."""
+        if not self.groups:
+            return False
+        group = self.groups[self.rng.choice(list(self.groups))]
+        games.stamp[i], games.body[i], games.st[i] = group[self.rng.integers(len(group))]
+        return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--hours", type=float, default=2.5)
@@ -51,6 +82,7 @@ def main():
     ap.add_argument("--test-every", type=float, default=8.0, help="minutes between greedy tests")
     ap.add_argument("--out", default=os.path.join(HERE, "runs"))
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--restarts", type=float, default=0.5, help="share of games started from saved positions")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     f_agent, f_last, f_hist = (os.path.join(a.out, n) for n in ("agent.npz", "last.pt", "history.jsonl"))
@@ -71,6 +103,8 @@ def main():
     ACT, LOGP = np.zeros(shape, np.int64), np.zeros(shape, np.float32)
     VAL, REW, DONE = (np.zeros(shape, np.float32) for _ in range(3))
     recent, t0, budget = [], time.time() - spent, a.hours * 3600
+    pool, coin = Positions(a.seed), np.random.default_rng(a.seed)
+    fresh = np.ones(a.games, bool)              # only full games count in the log
     last_report = last_test = time.time()
 
     def save():
@@ -95,7 +129,11 @@ def main():
                 ate, done = games.step(ACT[t])
                 REW[t] = FOOD * ate + np.where(done == E.WON, WIN, np.where(done > 0, DEATH, 0.0))
                 DONE[t] = done > 0
-                recent += [(int(s), int(d)) for s, d in zip(games.final_score[done > 0], done[done > 0])]
+                over = done > 0
+                recent += [(int(s), int(d)) for s, d in zip(games.final_score[over & fresh], done[over & fresh])]
+                for i in np.flatnonzero(over):
+                    fresh[i] = not (coin.random() < a.restarts and pool.restart(games, i))
+            pool.save(games)
             x, legal = games.observe()
             with torch.no_grad():
                 last_v = agent(torch.from_numpy(x), torch.from_numpy(legal))[1].numpy()
@@ -126,7 +164,7 @@ def main():
                 recent = recent[-400:]
                 s = [r[0] for r in recent] or [0]
                 row = dict(min=round((now - t0) / 60, 1), frames=frames, mean=round(float(np.mean(s)), 1),
-                           max=max(s), entropy=round(ent.item(), 3),
+                           max=max(s), longest=max(pool.groups, default=0) * pool.WIDTH, entropy=round(ent.item(), 3),
                            starved=sum(r[1] == E.STARVED for r in recent), won=sum(r[1] == E.WON for r in recent))
                 if now - last_test > a.test_every * 60:
                     last_test = now
