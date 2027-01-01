@@ -1,8 +1,9 @@
 """
-evaluate.py - honest benchmark of the trained agent: no search, no exploration.
+evaluate.py - honest benchmark of the trained agent: no search.
 
     python evaluate.py --games 200
     python evaluate.py --games 200 --weights random    # same sensors, untrained net
+    python evaluate.py --temp 0     # always the top move; can circle until it starves
 """
 
 import argparse
@@ -12,13 +13,13 @@ import time
 import numpy as np
 
 import engine as E
-from net import greedy_all, load_weights
+from net import act_all, load_weights
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENDS = {E.DIED: "died", E.STARVED: "starved", E.WON: "won", 0: "unfinished"}
 
 
-def play_games(w, n, seed=0, max_seconds=None):
+def play_games(w, n, seed=0, max_seconds=None, temp=1.0):
     """Play n games once each. Games cut off by max_seconds count with the score
     they had, marked as unfinished."""
     g = E.Games(n, seed=seed)
@@ -29,7 +30,7 @@ def play_games(w, n, seed=0, max_seconds=None):
         if max_seconds and time.time() - t0 > max_seconds:
             out["score"][running], out["steps"][running] = g.st[running, E.SCORE], g.st[running, E.T]
             break
-        greedy_all(*g.observe(), w, act)
+        act_all(*g.observe(), w, act, temp)
         _, done = g.step(act)
         new = running & (done > 0)
         out["score"][new], out["steps"][new], out["end"][new] = g.final_score[new], g.final_steps[new], done[new]
@@ -58,7 +59,8 @@ if __name__ == "__main__":
     ap.add_argument("--games", type=int, default=200)
     ap.add_argument("--seed", type=int, default=1000)
     ap.add_argument("--weights", default=os.path.join(HERE, "agent.npz"), help="a .npz file, or 'random'")
+    ap.add_argument("--temp", type=float, default=1.0, help="1 = play the policy as trained, 0 = always the top move")
     a = ap.parse_args()
     t = time.time()
-    report(play_games(random_weights() if a.weights == "random" else load_weights(a.weights), a.games, a.seed))
+    report(play_games(random_weights() if a.weights == "random" else load_weights(a.weights), a.games, a.seed, temp=a.temp))
     print(f"{time.time() - t:.1f} s")

@@ -24,7 +24,7 @@ import numpy as np
 from numba import get_num_threads, njit, prange
 
 import engine as E
-from engine import CELLS, DONE, HP, LEN, N_FEAT, SCORE, T, WON
+from engine import CELLS, DONE, FOOD, LEN, N_FEAT, SCORE, WON
 from evaluate import HERE, report
 from net import load_weights, score_moves
 
@@ -74,28 +74,49 @@ def choose(stamp, body, st, plays, laps, w, scratch):
     return best, deaths == 0, best != first
 
 
+@njit(cache=True)
+def one_game(seed, plays, laps, w, moves, foods):
+    """Play one game. Moves and foods are written down as far as the arrays reach.
+    Returns (score, moves played, how it ended, times it changed its mind)."""
+    np.random.seed(seed)
+    scratch = (np.zeros((3, N_FEAT), np.float32), np.zeros(3, np.bool_), np.empty(CELLS, np.int32),
+               np.empty(CELLS, np.int32), np.empty(3, np.float32), np.empty(CELLS, np.int32),
+               np.empty(CELLS, np.int32), np.zeros(8, np.int64))
+    x, legal, dist, queue, out = scratch[:5]
+    stamp, body, st = np.empty(CELLS, np.int32), np.empty(CELLS, np.int32), np.zeros(8, np.int64)
+    E.reset(stamp, body, st)
+    if foods.size:
+        foods[0] = st[FOOD]
+    safe, minds, n = False, 0, 0
+    while st[DONE] == 0:
+        if safe:
+            a = favourite(stamp, body, st, w, x, legal, dist, queue, out)
+        else:
+            a, safe, changed = choose(stamp, body, st, plays, laps, w, scratch)
+            minds += changed
+        if n < moves.size:
+            moves[n] = a
+        n += 1
+        if E.step(stamp, body, st, a, -1):
+            safe = False                     # new food: the old plan says nothing
+            if st[SCORE] < foods.size:
+                foods[st[SCORE]] = st[FOOD]
+    return st[SCORE], n, st[DONE], minds
+
+
 @njit(cache=True, parallel=True)
 def play(n, seed, plays, laps, w):
-    out = np.zeros((n, 4), np.int64)
+    out, none = np.zeros((n, 4), np.int64), np.empty(0, np.int64)
     for i in prange(n):
-        np.random.seed(seed + i)
-        scratch = (np.zeros((3, N_FEAT), np.float32), np.zeros(3, np.bool_), np.empty(CELLS, np.int32),
-                   np.empty(CELLS, np.int32), np.empty(3, np.float32), np.empty(CELLS, np.int32),
-                   np.empty(CELLS, np.int32), np.zeros(8, np.int64))
-        x, legal, dist, queue, sc = scratch[:5]
-        stamp, body, st = np.empty(CELLS, np.int32), np.empty(CELLS, np.int32), np.zeros(8, np.int64)
-        E.reset(stamp, body, st)
-        safe = False
-        while st[DONE] == 0:
-            if safe:
-                a = favourite(stamp, body, st, w, x, legal, dist, queue, sc)
-            else:
-                a, safe, changed = choose(stamp, body, st, plays, laps, w, scratch)
-                out[i, 3] += changed
-            if E.step(stamp, body, st, a, -1):
-                safe = False                 # new food: the old plan says nothing
-        out[i, 0], out[i, 1], out[i, 2] = st[SCORE], st[T], st[DONE]
+        out[i, 0], out[i, 1], out[i, 2], out[i, 3] = one_game(seed + i, plays, laps, w, none, none)
     return out
+
+
+def record(w, seed, plays=12, laps=2.0):
+    """One game as (score, moves, foods), for the browser demo."""
+    moves, foods = np.empty(CELLS * CELLS, np.int64), np.empty(CELLS, np.int64)
+    score, n, end, _ = one_game(seed, plays, laps, w, moves, foods)
+    return int(score), moves[:n].tolist(), [f for f in foods[:score + 1].tolist() if f >= 0]
 
 
 def play_games(w, n, plays=12, laps=2.0, seed=0):

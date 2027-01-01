@@ -38,3 +38,13 @@ def test_games_finish_and_repeat_with_the_same_seed():
     w = V.random_weights()
     a, b = L.play_games(w, 2, plays=2, laps=0.5, seed=3), L.play_games(w, 2, plays=2, laps=0.5, seed=3)
     assert (a["end"] > 0).all() and (a["score"] == b["score"]).all()
+
+
+def test_a_recorded_game_replays_to_the_same_score():
+    score, moves, foods = L.record(V.random_weights(), 3, plays=2, laps=0.5)
+    game = E.Games(1, seed=9)
+    game.st[0, E.FOOD] = foods[0]
+    for a in moves:
+        assert game.st[0, E.DONE] == 0
+        E.step(game.stamp[0], game.body[0], game.st[0], a, foods[min(game.st[0, E.SCORE] + 1, len(foods) - 1)])
+    assert game.st[0, E.SCORE] == score and game.st[0, E.DONE] != 0

@@ -8,7 +8,7 @@ Reward: +1 per food, -1 for dying, +5 for filling the board. No examples, no
 teacher and no distance shaping. A new agent dies long before the board gets
 crowded, so half of the new games start from longer positions the agent reached
 itself earlier in training (see Positions). Writes to --out:
-    agent.npz    best policy so far by greedy test games (this is what plays)
+    agent.npz    best policy so far by test games (this is what plays)
     last.pt      everything needed to resume
     history.jsonl  one line per report
 """
@@ -27,6 +27,7 @@ from net import Agent, export, load_weights
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAMMA, LAMBDA, CLIP = 0.998, 0.97, 0.2
+MAP_SENSORS = slice(7, 21)                  # inputs that need a search over the whole board
 FOOD, DEATH, WIN = 1.0, -1.0, 5.0
 
 
@@ -79,16 +80,20 @@ def main():
     ap.add_argument("--batch", type=int, default=4096)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--test-every", type=float, default=8.0, help="minutes between greedy tests")
+    ap.add_argument("--test-every", type=float, default=12.0, help="minutes between tests of 64 full games")
     ap.add_argument("--out", default=os.path.join(HERE, "runs"))
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--restarts", type=float, default=0.5, help="share of games started from saved positions")
+    ap.add_argument("--no-map", action="store_true",
+                    help="experiment: hide the path and flood-fill sensors, leaving only the local view")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     f_agent, f_last, f_hist = (os.path.join(a.out, n) for n in ("agent.npz", "last.pt", "history.jsonl"))
 
     torch.manual_seed(a.seed)
     agent = Agent()
+    if a.no_map:                                # so the saved network ignores them too
+        agent.policy[0].weight.data[:, MAP_SENSORS] = 0.0
     opt = torch.optim.Adam(agent.parameters(), lr=a.lr, eps=1e-5)
     spent, frames, best = 0.0, 0, -1.0
     if a.resume and os.path.exists(f_last):
@@ -121,6 +126,8 @@ def main():
             # play
             for t in range(a.steps):
                 x, legal = games.observe()
+                if a.no_map:
+                    x[:, :, MAP_SENSORS] = 0.0
                 X[t], LEG[t] = x, legal
                 with torch.no_grad():
                     logp, v = agent(torch.from_numpy(X[t]), torch.from_numpy(LEG[t]))
@@ -135,6 +142,8 @@ def main():
                     fresh[i] = not (coin.random() < a.restarts and pool.restart(games, i))
             pool.save(games)
             x, legal = games.observe()
+            if a.no_map:
+                x[:, :, MAP_SENSORS] = 0.0
             with torch.no_grad():
                 last_v = agent(torch.from_numpy(x), torch.from_numpy(legal))[1].numpy()
             frames += a.steps * a.games
@@ -170,11 +179,13 @@ def main():
                     last_test = now
                     tmp = os.path.join(a.out, "candidate.npz")
                     export(agent, tmp)
-                    r = play_games(load_weights(tmp), 64, seed=12345, max_seconds=60)
-                    row["greedy"] = round(float(r["score"].mean()), 1)
-                    if row["greedy"] > best:
-                        best = row["greedy"]
-                        export(agent, f_agent, frames=frames, greedy=best)
+                    # Play to the end: a time limit would hide how the longest games finish.
+                    r = play_games(load_weights(tmp), 64, seed=12345)
+                    row["test"] = round(float(r["score"].mean()), 1)
+                    row["test_won"] = int((r["end"] == E.WON).sum())
+                    if row["test"] > best:
+                        best = row["test"]
+                        export(agent, f_agent, frames=frames, test=best)
                     save()
                 with open(f_hist, "a") as f:
                     f.write(json.dumps(row) + "\n")

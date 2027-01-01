@@ -93,3 +93,11 @@ def test_saved_positions_are_copies_and_restart_exactly():
     assert pool.restart(g, 0)
     again, _ = g.observe()
     assert any((again[0] == row).all() for row in x)   # playing on did not touch the copy
+
+
+def test_no_map_agent_really_cannot_see_the_map_sensors(tmp_path):
+    subprocess.run([sys.executable, str(ROOT / "snake_fast" / "train.py"), "--games", "16", "--steps", "16",
+                    "--batch", "64", "--hours", "0.001", "--no-map", "--out", str(tmp_path)],
+                   check=True, capture_output=True, timeout=100)
+    weights = torch.load(tmp_path / "last.pt", weights_only=True)["agent"]["policy.0.weight"]
+    assert (weights[:, train.MAP_SENSORS] == 0).all() and (weights[:, :7] != 0).any()

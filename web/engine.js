@@ -263,13 +263,14 @@
     });
   }
 
-  function argmax(s) {
-    var best = 0;
-    for (var a = 1; a < s.length; a++) if (s[a] > s[best]) best = a;
-    return best;
+  /* Play each move as often as the policy says. Always taking the top move can send
+     the snake round the same circle until it starves. u is a random number in [0, 1). */
+  function pick(probs, u) {
+    if (u < probs[0]) return 0;
+    return u < probs[0] + probs[1] || !probs[2] ? 1 : 2;
   }
 
-  /* Softmax over the legal moves, for display only. */
+  /* Softmax over the legal moves. */
   function probabilities(scores, legal) {
     var any = legal[0] || legal[1] || legal[2];
     if (!any) return [0, 0, 0];
@@ -310,7 +311,7 @@
     N: N, CELLS: CELLS, ALIVE: ALIVE, DIED: DIED, STARVED: STARVED, WON: WON,
     DR: DR, DC: DC, TURN: TURN,
     newGame: newGame, fromCells: fromCells, step: step, snake: snake, target: target,
-    features: features, reachable: reachable, scoreMoves: scoreMoves, argmax: argmax,
+    features: features, reachable: reachable, scoreMoves: scoreMoves, pick: pick,
     probabilities: probabilities, solverMove: solverMove,
     loadWeights: loadWeights, randomWeights: randomWeights
   };

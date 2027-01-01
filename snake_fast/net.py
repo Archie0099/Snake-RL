@@ -76,9 +76,24 @@ def score_moves(x, legal, w, out):
         out[a] = s
 
 
+@njit(cache=True)
+def pick(out, temp):
+    """Choose from the three scores. temp 0 takes the best one; temp 1 plays each
+    move as often as the policy says, which is how it was trained."""
+    best = np.argmax(out)
+    if temp <= 0:
+        return best
+    p0 = np.exp((out[0] - out[best]) / temp)
+    p1 = np.exp((out[1] - out[best]) / temp)
+    p2 = np.exp((out[2] - out[best]) / temp)
+    u = np.random.random() * (p0 + p1 + p2)
+    move = 0 if u < p0 else 1 if u < p0 + p1 else 2
+    return move if out[move] > -1e8 else best
+
+
 @njit(cache=True, parallel=True)
-def greedy_all(x, legal, w, actions):
+def act_all(x, legal, w, actions, temp):
     for i in prange(x.shape[0]):
         out = np.empty(3, np.float32)
         score_moves(x[i], legal[i], w, out)
-        actions[i] = np.argmax(out)
+        actions[i] = pick(out, temp)

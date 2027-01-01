@@ -53,7 +53,8 @@
     var w = p.player.net;
     if (!w) return null;
     var f = E.features(p.game, w.win), s = E.scoreMoves(f.x, f.legal, w);
-    return { move: E.argmax(s), probs: E.probabilities(s, f.legal) };
+    var probs = E.probabilities(s, f.legal);
+    return { move: E.pick(probs, Math.random()), probs: probs };
   }
 
   function chooseMove(p) {

@@ -202,3 +202,25 @@ def test_page_needs_no_network():
         if path.suffix in (".html", ".css", ".js"):
             text = path.read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")
             assert not re.search(r"https?://|\bfetch\(|XMLHttpRequest|type=\"module\"", text), path.name
+
+
+@needs_node
+def test_moves_are_played_as_often_as_the_policy_says():
+    """pick() must follow the probabilities and never choose a move with none."""
+    js = """
+      const fs = require('fs'); global.window = global;
+      (0, eval)(fs.readFileSync(process.argv[1], 'utf8'));
+      const E = window.SnakeEngine, n = 10000, out = [];
+      for (const p of [[.7,.2,.1],[0,1,0],[.5,0,.5],[0,0,1],[.25,.75,0],[0,0,0]]) {
+        const c = [0,0,0];
+        for (let i = 0; i < n; i++) c[E.pick(p, i / n)]++;
+        out.push(c.map(v => v / n));
+      }
+      console.log(JSON.stringify(out));
+    """
+    run = subprocess.run([NODE, "-e", js, str(ROOT / "web" / "engine.js")], capture_output=True, text=True, timeout=30)
+    assert run.returncode == 0, run.stderr
+    got = json.loads(run.stdout)
+    want = [[.7, .2, .1], [0, 1, 0], [.5, 0, .5], [0, 0, 1], [.25, .75, 0]]
+    for g, w in zip(got, want):
+        assert g == pytest.approx(w, abs=2e-4)
