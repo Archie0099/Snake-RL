@@ -1,80 +1,103 @@
 # Snake-RL
 
-Two reinforcement-learning agents that play Snake on a 20 by 20 grid. I built them to answer a question most Snake projects skip: how much of the score is the neural network actually responsible for, and how much is hand-coded search wearing a neural-network costume. Measuring that honestly is the point of this repository.
+Reinforcement-learning agents that play Snake on a 20 by 20 grid, built around a question most Snake projects skip: how much of the score did the network learn, and how much is hand-written search? Every agent here is measured both ways.
 
-The AlphaZero agent learned to play purely by self-play, with no search crutch. The DQN reaches a higher number, but a hand-coded search is doing most of the work, which is the contrast this repository sets out to measure.
+The newest agent fills the entire board in about 80 percent of its games with no search at all. It learned that from scratch in 75 minutes on a two-core laptop with no graphics card.
 
-<p align="center"><b>AlphaZero, pure self-play with no search, reaching 50</b></p>
-<p align="center"><img src="docs/alphazero.gif" alt="AlphaZero agent playing" width="440"></p>
+## Results
 
-<p align="center"><b>DQN hybrid, a network plus flood-fill and breadth-first search, reaching 124</b></p>
-<p align="center"><img src="docs/dqn.gif" alt="DQN hybrid playing" width="440"></p>
+The best possible score is 397, which means every cell is filled. The DQN rows and the AlphaZero network alone were measured just before the latest bug fixes, which do not change how those agents choose moves.
 
-## The short version
+| Player | What was learned | Hand-written help | Mean score (95% interval) | Full boards | Games |
+|---|---|---|---|---|---|
+| DQN network alone | every move | none | 5.5 (4.7 to 6.2) | 0% | 100 |
+| DQN with its search | tie-breaks only | flood fill and path search | 88.8 (83.3 to 94.3) | 0% | 30 |
+| AlphaZero network alone | every move | none | 21.0 (18.0 to 24.0) | 0% | 100 |
+| AlphaZero, 64 search steps | move priors and position value | none, but it searches | 42.4 (36.7 to 48.2) | 0% | 18 |
+| New agent, before training | nothing | map sensors | 0.8 (0.6 to 1.0) | 0% | 200 |
+| New agent, map sensors hidden | every move | a few simple facts | 90.6 (87.4 to 93.9) | 0% | 200 |
+| **New agent** | every move | map sensors | **391.5 (388.4 to 394.6)** | 80% | 500 |
+| **New agent with look-ahead** | every move | map sensors, and it searches | **396.8 (396.7 to 397.0)** | 92% | 60 |
+| Perfect solver | nothing | everything | 397.0 | 100% | 1000 |
 
-- The Deep Q-Network looks impressive at about 95 points in watch mode, but when I strip its hand-coded search away the network alone scores only 2 to 4 points. The flood-fill safety filter and the breadth-first search to food do almost all of the work.
-- That result is what motivated the real project: an AlphaZero-style agent. A tiny policy-and-value network (about 143,000 parameters) guides Monte-Carlo Tree Search, trained purely by self-play with no flood-fill crutch. It genuinely learns to play: about 15 points with no search at all, and about 55 at full search. On its own that is roughly 3.6 times stronger than the Deep Q-Network, which is about 92 times larger.
-- A small hybrid combines the AlphaZero brain with the Deep Q-Network safety net, just for fun.
+Three things to read from this table:
+
+- **The new agent does get help, and the table shows what it is worth.** It sees the board through sensors I wrote: how many cells it could reach after each move, how far the food and its own tail are, and a small window around its head. Most of them only describe the board. One marks moves that get closer to the food and one marks pockets smaller than the snake, but how much any of it matters is learned: with random weights and the same sensors it scores 0.8. With the map sensors hidden, 40 minutes of training reached 90.6 and had stopped improving, so the sensors matter a lot too.
+- **It is not directly comparable with AlphaZero.** The AlphaZero agent sees only the raw board and had to discover everything else, which is a harder problem. It is still the purest result here.
+- **The solver always wins, but slowly.** It needs about 94 moves per food. The learned agent needs about 29, but it traps itself in one game out of five.
+
+## Watch it in a browser
+
+Open `web/index.html`. Nothing to install and no server needed. You can watch the trained agent and see how sure it is of each move, race two players side by side, or play yourself. It works on a phone too.
 
 ## Projects
 
-### snake_alphazero: the main result
+### snake_fast: the new agent
 
-A 143,000-parameter policy-and-value network guiding PUCT Monte-Carlo Tree Search, trained entirely by self-play. The only knowledge given to it is move legality (immediately fatal moves are masked, the way illegal moves are in chess) and a small distance-based shaping reward. No flood fill, no hand-written strategy. It learned to play at about 55 points and was trained to its ceiling.
+A network with about 8,800 weights scores each possible move. It was trained with PPO from random weights, without examples or a teacher. The game itself is compiled, so training plays about 38,000 moves per second with the learning included. The folder also holds the look-ahead player and the perfect solver.
+
+```bash
+cd snake_fast
+pip install -r requirements.txt
+python evaluate.py --games 200      # the agent alone
+python lookahead.py --games 24      # the agent checking its own plans
+python solver.py --games 200        # the perfect player
+python train.py --hours 1.25        # train a new one from scratch
+```
+
+### snake_alphazero: learning from the raw board
+
+A policy-and-value network with about 143,000 weights guides Monte-Carlo Tree Search, trained purely by self-play. The only knowledge it gets is move legality and a small distance-based reward.
 
 ```bash
 cd snake_alphazero
 pip install -r requirements.txt
 python watch_az.py            # watch it play (a window opens)
-python evaluate.py            # headless benchmark
-python evaluate.py --sims 1   # the bare network, no search
+python evaluate.py --sims 1   # the network alone, no search
 ```
+
+<p align="center"><b>AlphaZero: self-play and tree search, no hand-written strategy</b></p>
+<p align="center"><img src="docs/alphazero.gif" alt="AlphaZero agent playing" width="440"></p>
 
 ### dqn: the measurement that started it
 
-Two generations of a convolutional Deep Q-Network (Double DQN, a dueling head, prioritized experience replay), each wrapped in a flood-fill and breadth-first-search layer. The headline number is about 95, but eval_compare.py proves the network contributes only 2 to 4 of those points. v2 is a from-scratch rewrite of v1 that fixes real algorithmic bugs; v1 is kept as source so the changes are visible.
+Two generations of a Deep Q-Network wrapped in flood fill and path search. It scores about 89, and `eval_compare.py` shows that the network alone scores about 5.5.
 
 ```bash
 cd dqn/v2
 pip install -r requirements.txt
-python main.py --watch     # watch it play
-python eval_compare.py     # the three-way benchmark that separates net from search
+python main.py --watch
+python eval_compare.py
 ```
+
+<p align="center"><b>DQN with its hand-written search, reaching 124</b></p>
+<p align="center"><img src="docs/dqn.gif" alt="DQN hybrid playing" width="440"></p>
 
 ### snake_hybrid: a fun combination
 
-The AlphaZero network and search choose each move, while the Deep Q-Network's flood-fill safety net vetoes any move that would trap the snake. It removes the late-game self-traps that pure AlphaZero dies from. Self-contained, with its own copy of the trained network.
-
-```bash
-cd snake_hybrid
-pip install -r requirements.txt
-python watch_hybrid.py
-```
-
-## Why I think this is worth a look
-
-The interesting part is not a high score, it is the measurement and the restraint:
-
-- **Separating learned skill from search:** the same benchmark run with and without the search layer turns an impressive 95 into an honest 4, and that honesty pointed me at the project actually worth building.
-- **A genuine self-play result:** the AlphaZero agent reaches about 55 with no hand-coded strategy at all, far better on its own than the much larger Deep Q-Network.
-- **Knowing when to stop:** the 143,000-parameter network peaked at game 2539. I trained it 1,761 games further, saw no improvement, and concluded the small network had hit its ceiling rather than overclaiming. Going higher needs a larger network trained from scratch, which is a different project.
+The AlphaZero network and search choose each move, and the DQN's flood fill vetoes moves into a pocket smaller than the snake.
 
 ## Repository layout
 
 ```
 Snake-RL/
-├── snake_alphazero/   self-play AlphaZero agent (the main result)
-│   ├── REPORT.md      design and training write-up
-│   └── README.md
-├── dqn/               the two Deep Q-Network generations
-│   ├── REPORT.md      full technical record and the measured findings
-│   ├── v2/            current model (7 channels, Double DQN, dueling, PER)
-│   └── v1/            previous model, kept as source for the comparison
-└── snake_hybrid/      AlphaZero brain plus the flood-fill safety net
+├── snake_fast/        new agent, look-ahead, solver, compiled game
+├── web/               browser demo (open index.html)
+├── snake_alphazero/   self-play AlphaZero agent, with REPORT.md
+├── dqn/               the two Deep Q-Network generations, with REPORT.md
+├── snake_hybrid/      AlphaZero plus the flood-fill safety net
+└── tests/             run with pytest
 ```
 
-Each folder has its own README, a requirements.txt, and where useful a trained checkpoint, so it runs on its own.
+## Tests
+
+```bash
+pip install pytest
+python -m pytest tests
+```
+
+They check that the compiled game plays exactly like the original simulator, that the browser version makes the same decisions as the Python one, that the solver wins from every possible first food, and that the bugs fixed so far stay fixed. The browser tests need Node and are skipped without it.
 
 ## Requirements
 
-Python 3.9 or newer, with PyTorch, NumPy, and pygame. The Deep Q-Network training also uses matplotlib for an optional live plot. Everything runs on CPU; a GPU only speeds up training. Install per project with `pip install -r requirements.txt`.
+Python 3.9 or newer, with PyTorch, NumPy and pygame. `snake_fast` uses numba instead of pygame. Everything runs on a CPU.

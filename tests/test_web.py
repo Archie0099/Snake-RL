@@ -224,3 +224,27 @@ def test_moves_are_played_as_often_as_the_policy_says():
     want = [[.7, .2, .1], [0, 1, 0], [.5, 0, .5], [0, 0, 1], [.25, .75, 0]]
     for g, w in zip(got, want):
         assert g == pytest.approx(w, abs=2e-4)
+
+
+@needs_node
+def test_shipped_recordings_play_through_to_their_score():
+    js = """
+      const fs = require('fs'), dir = process.argv[1] + '/'; global.window = global;
+      for (const f of ['replays.js', 'engine.js']) (0, eval)(fs.readFileSync(dir + f, 'utf8'));
+      const E = window.SnakeEngine;
+      console.log(JSON.stringify(window.SNAKE_REPLAYS.map(r => {
+        const g = E.newGame(undefined, r.foods[0]); let meals = 0, early = 0;
+        for (const m of r.moves) {
+          if (g.done) early++;
+          meals += E.step(g, +m, meals + 1 < r.foods.length ? r.foods[meals + 1] : -1);
+        }
+        return { id: r.id, note: r.note, meals, early, done: g.done };
+      })));
+    """
+    run = subprocess.run([NODE, "-e", js, str(ROOT / "web")], capture_output=True, text=True, timeout=30)
+    assert run.returncode == 0, run.stderr
+    games = json.loads(run.stdout)
+    assert games
+    for g in games:
+        assert g["early"] == 0 and g["done"], g           # ends exactly on the last move
+        assert g["note"].endswith(f": {g['meals']}."), g

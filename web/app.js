@@ -464,7 +464,7 @@
           bar.append(ci);
         }
       } else bar.className = 'bar empty';
-      var detail = 'Learned: ' + r.learned + '. Hand-written search: ' + r.search + '.';
+      var detail = 'Learned: ' + r.learned + '. Help: ' + r.search + '.';
       if (num(r.n)) detail += ' ' + r.n + (r.n === 1 ? ' game.' : ' games.');
       if (num(r.lo) && num(r.hi)) detail += ' 95% interval ' + r.lo + ' to ' + r.hi + '.';
       li.append(row, bar, el('p', 'how', detail));

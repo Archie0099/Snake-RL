@@ -2,7 +2,7 @@
 
 An AlphaZero-style agent for Snake on a 20 by 20 grid. A small policy-and-value network (about 143,000 parameters) guides Monte-Carlo Tree Search, and the whole system improves purely by self-play. There is no flood-fill crutch and no hand-written strategy. The only knowledge given to the agent is move legality (immediately fatal moves are masked, the way illegal moves are in chess) and a small distance-based shaping reward, so the search has a gradient toward food before the value head has learned anything.
 
-The trained network included here (az_best.pth) plays at about 55 points under full search and about 15 with no search at all.
+The trained network included here (az_best.pth) averages 21 points with no search at all (100 games) and about 42 with 64 search steps per move (18 games). Earlier and smaller measurements gave about 15 and about 55.
 
 <p align="center"><img src="../docs/alphazero.gif" alt="AlphaZero agent playing" width="440"></p>
 

@@ -1,6 +1,6 @@
 # Snake Hybrid: AlphaZero brain plus a flood-fill safety net
 
-A combination of the two projects. The AlphaZero policy-and-value network and its search choose each move (the learned brain), and the Deep Q-Network's flood-fill safety net vetoes any move that would trap the snake in a pocket smaller than its body. Pure AlphaZero (about 55) dies mainly from late-game self-traps that the value head does not see far enough ahead to avoid. The safety net removes those, so the learned agent stretches much further. The brain drives, the net catches.
+A combination of the two projects. The AlphaZero policy-and-value network and its search choose each move (the learned brain), and the Deep Q-Network's flood-fill safety net vetoes any move that would trap the snake in a pocket smaller than its body. Pure AlphaZero (about 40 to 55, depending on the search depth) dies mainly from late-game self-traps that the value head does not see far enough ahead to avoid. The safety net removes those, so the learned agent stretches much further. The brain drives, the net catches.
 
 This folder is self-contained on purpose. It has its own copies of `aznet.py`, `mcts.py`, `snake_core.py`, and `az_best.pth`, and it does not import from or modify `../dqn` or `../snake_alphazero`.
 

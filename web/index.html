@@ -92,7 +92,7 @@
     <p>A Snake program can score well because it learned something, or because a person wrote the clever part for it. From the outside the two look the same. This project keeps them apart and measures each one.</p>
     <dl class="split">
       <dt>Learned agent</dt>
-      <dd>A person wrote the sensors: after each possible move, can the head still reach the food and its own tail, how much room is left, what is nearby. A very small network learned by trial and error what to make of those numbers. Nothing hand-written ranks the moves, and there is no lookahead search. The sensors do a real share of the work, so this is not learning from raw pixels.</dd>
+      <dd>A person wrote the sensors: after each possible move, can the head still reach the food and its own tail, how much room is left, what is nearby. A very small network learned by trial and error what to make of those numbers. Two of the numbers hint at a good move, but how to weigh them all was learned, and there is no search. The sensors do a real share of the work, so this is not learning from raw pixels.</dd>
       <dt>Untrained network</dt>
       <dd>The same sensors and the same network with random weights. Whatever it manages comes from the set-up alone. The gap between it and the learned agent is what training added.</dd>
       <dt>Perfect solver</dt>
