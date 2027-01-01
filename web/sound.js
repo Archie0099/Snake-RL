@@ -23,7 +23,7 @@
       tone(f, 0, 0.07, 'triangle', 0.18); tone(f * 1.5, 0.05, 0.09, 'triangle', 0.14);
     },
     crash: function () { tone(220, 0, 0.35, 'sawtooth', 0.12, 55); },
-    rung: function () { [660, 880].forEach(function (f, i) { tone(f, i * 0.09, 0.16, 'square', 0.05); }); },
+    ready: function () { [660, 880].forEach(function (f, i) { tone(f, i * 0.09, 0.16, 'square', 0.05); }); },
     win: function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.12, 0.3, 'triangle', 0.16); }); }
   };
 
@@ -35,7 +35,7 @@
       if (!ctx) ctx = new Audio(); // browsers only allow this after a click
       ctx.resume();
       on = !on;
-      if (on) sounds.rung();
+      if (on) sounds.ready();
       return on;
     }
   };

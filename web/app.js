@@ -115,14 +115,13 @@
     if (state.mode !== 'versus') return;
     var you = p.game.score, ai = panes[1].game.score; // the round ends when you crash
     p.over = you > ai ? 'You beat the AI, ' + you + ' to ' + ai : you === ai ? 'A draw, ' + you + ' each' : 'The AI wins, ' + ai + ' to ' + you;
-    if (you > ai) { Sound.play('win'); if (!reduced) Draw.confetti(p); }
+    if (you > ai) { Sound.play('win'); }
   }
 
   function restartAll() {
     active().forEach(reset);
     state.restartAt = 0; state.due = 0;
     if (hands()) state.running = true;
-    passed = -1;
   }
 
   function active() { return state.mode === 'race' || state.mode === 'versus' ? panes : [panes[0]]; }
@@ -137,43 +136,6 @@
     try { localStorage.setItem('snake-best', String(best)); } catch (e) { /* keep it for this visit */ }
   }
 
-  /* ---------- drawing ---------- */
-
-  function draw(p) {
-    var perSec = hands() ? 1000 / HUMAN_MS : SPEEDS[state.speed];
-    var still = !state.running || (hands() && !panes[0].started) || (hands() && panes[0].over) || perSec > 60;
-    Draw.draw(p, { heat: state.heat, calm: reduced, glide: still ? 1 : Math.min(1, state.due) });
-  }
-
-  /* ---------- score ladder ---------- */
-
-  // the old agents' average scores, as rungs to climb past
-  var rungs = [['AlphaZero with tree search', 'Old AlphaZero'], ['DQN with its search', 'Old DQN'], ['New agent', 'New agent']]
-    .map(function (n) {
-      var row = (Array.isArray(window.SNAKE_RESULTS) ? window.SNAKE_RESULTS : []).filter(function (r) { return r && r.name === n[0] && r.mean > 0; })[0];
-      return row && { name: n[1], at: row.mean };
-    }).filter(Boolean).concat({ name: 'Full board', at: 397 });
-  var passed = -1;
-  rungs.forEach(function (r) {
-    r.el = document.createElement('li');
-    r.el.style.setProperty('--at', r.at / 397);
-    r.el.innerHTML = '<span></span><b></b>';
-    r.el.firstChild.textContent = r.name; r.el.lastChild.textContent = Math.round(r.at);
-    $('#rungs').append(r.el);
-  });
-
-  function climb() {
-    var score = panes[0].game.score, two = active().length > 1, done = rungs.filter(function (r) { return score >= r.at; }).length;
-    $('#track').style.setProperty('--a', score / 397);
-    $('#track').style.setProperty('--b', two ? panes[1].game.score / 397 : 0);
-    $('#markb').hidden = !two;
-    if (done === passed) return;
-    rungs.forEach(function (r, i) { r.el.classList.toggle('passed', i < done); r.el.classList.toggle('next', i === done); });
-    if (passed >= 0 && done > passed) { Sound.play('rung'); state.cheer = { text: 'Passed ' + rungs[done - 1].name + '!', until: performance.now() + 2200 }; }
-    passed = done;
-    setText($('#goal'), rungs[done] ? 'Next: ' + rungs[done].name + ', ' + Math.round(rungs[done].at) : 'Nothing left to beat');
-  }
-
   /* ---------- text ---------- */
 
   function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
@@ -181,8 +143,8 @@
   function refresh(now) {
     active().forEach(function (p) {
       var g = p.game, human = isYou(p);
-      draw(p); // every frame: the snake glides between moves
-      if (p.dirty) {
+      if (p.dirty || g.done === E.WON) { // a full board keeps shimmering
+        Draw(p, state.heat, reduced);
         p.dirty = false;
         setText(p.score, String(g.score));
         p.canvas.setAttribute('aria-label', 'Snake board, score ' + g.score + (p.over ? ', ' + p.over : ''));
@@ -196,12 +158,11 @@
       var msg = p.over, how = touchy ? 'Swipe' : 'Press an arrow key';
       if (human && p.over) msg = p.over + '. ' + how + ' to go again';
       if (!human && hands() && !p.over && panes[0].over) msg = '';
-      if (human) setText($('.youlabel'), p.over ? 'Game over' : !p.started ? how + ' to start' : !state.running ? 'Paused' : state.cheer && state.cheer.until > now ? state.cheer.text : 'You');
+      if (human) setText($('.youlabel'), p.over ? 'Game over' : !p.started ? how + ' to start' : !state.running ? 'Paused' : 'You');
       p.banner.hidden = !msg;
       setText(p.banner, msg);
       setText($$('[data-stat="last"]')[p.index], p.last || '-');
     });
-    climb();
     setText($('#best'), String(best));
     var moving = state.running && (!hands() || (panes[0].started && !panes[0].over));
     setText($('#toggle'), moving ? 'Pause' : 'Play');
@@ -252,16 +213,17 @@
     var stacked = is('(max-width: 800px) and (orientation: portrait), (max-width: 560px)');
     var sideways = is('(max-height: 500px) and (orientation: landscape) and (min-width: 561px)');
     var two = active().length > 1, versus = state.mode === 'versus', main = $('main');
-    var wide = is('(min-width: 1100px)') && !sideways, width = main.clientWidth - 32;
+    var width = main.clientWidth - 32;
     var tall = function (id) { var h = $(id).offsetHeight; return h ? h + 10 : 0; };
-    var room = window.innerHeight - $('#boards').getBoundingClientRect().top - window.scrollY - panes[0].el.firstElementChild.offsetHeight - 24;
+    var room = window.innerHeight - $('#boards').getBoundingClientRect().top - window.scrollY - panes[0].el.firstElementChild.offsetHeight - 12;
     if (sideways) width -= 24 + 250;                          // the controls sit beside the board
-    else room -= tall('#bar') + tall('#dpad') + (wide ? 0 : tall('#ladder'));
-    if (wide) width -= 2 * (180 + 28);                        // modes on the left, ladder on the right
+    else room -= tall('#bar') + tall('#dpad');
     if (versus && stacked) room -= 88;                        // the AI gets a small board of its own
     else if (two && stacked) room = (room - panes[1].el.firstElementChild.offsetHeight - 14) / 2;
     else if (two) width = (width - 24) / 2;
-    var size = Math.max(sideways || two ? 150 : 220, Math.min(width, room, 760));
+    var size = Math.max(sideways || two ? 150 : 220, Math.min(width, room, 800));
+    var unit = window.devicePixelRatio >= 2 ? 10 : 20;        // whole pixels per cell keep the blocks sharp
+    size = Math.floor(size / unit) * unit;
     app.style.setProperty('--size', Math.floor(size) + 'px');
     panes.forEach(function (p) { p.dirty = true; });
   }
@@ -369,11 +331,12 @@
     state.heat = !state.heat;
     $('#heat').setAttribute('aria-pressed', String(state.heat));
     $('#legend').hidden = !state.heat;
+    panes.forEach(function (p) { p.dirty = true; });
   });
   $('#sound').addEventListener('click', function () {
     var on = Sound.toggle();
     $('#sound').setAttribute('aria-pressed', String(on));
-    setText($('#sound span'), on ? 'Sound on' : 'Sound off');
+    setText($('#sound'), on ? 'Sound on' : 'Sound off');
   });
 
   // pointerdown, not click: a turn should register the moment the finger lands
