@@ -1,0 +1,9 @@
+# The exact versions that passed every test on Python 3.10 (January 2027).
+# Use this if a newer release of something ever breaks the project.
+torch==2.14.1
+numpy==2.2.6
+numba==0.68.1
+llvmlite==0.50.0
+pygame==2.6.1
+matplotlib==3.10.9
+pytest==9.2.0

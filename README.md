@@ -22,7 +22,7 @@ The best possible score is 397, which means every cell is filled. The DQN rows a
 | New agent, before training | nothing | map sensors | 0.8 (0.6 to 1.0) | 0% | 200 |
 | New agent, map sensors hidden | every move | a few simple facts | 90.6 (87.4 to 93.9) | 0% | 200 |
 | **New agent** | every move | map sensors | **391.5 (388.4 to 394.6)** | 80% | 500 |
-| **New agent with look-ahead** | every move | map sensors, and it searches | **396.8 (396.7 to 397.0)** | 92% | 60 |
+| **New agent with look-ahead** | every move | map sensors, and it searches | **396.8 (396.7 to 396.9)** | 92% | 260 |
 | Perfect solver | nothing | everything | 397.0 | 100% | 1000 |
 
 Three things to read from this table:
@@ -105,4 +105,8 @@ They check that the compiled game plays exactly like the original simulator, tha
 
 ## Requirements
 
-Python 3.10 or newer, with PyTorch, NumPy and pygame. `snake_fast` uses numba instead of pygame. Everything runs on a CPU. Tested with Python 3.10, PyTorch 2.12, NumPy 2.2, numba 0.68 and pygame 2.6.
+Python 3.10 or newer, with PyTorch, NumPy and pygame. `snake_fast` uses numba instead of pygame. Everything runs on a CPU. Tested with Python 3.10. If a newer release of a library ever breaks something, this installs the exact versions that passed every test:
+
+```bash
+pip install -r requirements-tested.txt
+```

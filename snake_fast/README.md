@@ -25,7 +25,7 @@ The same recipe with `--seed 3` also worked: mean 396.7 over 100 games, 86 of th
 
 ## Look-ahead
 
-`lookahead.py` lets the agent imagine playing on, with random food after the next one, before it commits to a plan. If its favourite move dies in any imagined future, it tries the other moves and takes the one that dies least often. It changes its move only about 11 times per game. The scores use 16 imagined futures of 1.5 snake lengths, which are the defaults. Look-ahead does not do the playing by itself: with an untrained network it averaged 33 over 5 games.
+`lookahead.py` lets the agent imagine playing on, with random food after the next one, before it commits to a plan. If its favourite move dies in any imagined future, it tries the other moves and takes the one that dies least often. It changes its move only about 12 times per game. The scores use 16 imagined futures of 1.5 snake lengths, which are the defaults. Look-ahead does not do the playing by itself: with an untrained network it averaged 33 over 5 games.
 
 ## The solver
 
@@ -38,7 +38,7 @@ The same recipe with `--seed 3` also worked: mean 396.7 over 100 games, 86 of th
 | Untrained network | 0.8 (0.6 to 1.0) | 0% | 582 | 200 |
 | Trained with map sensors hidden | 90.6 (87.4 to 93.9) | 0% | 21.5 | 200 |
 | Trained agent | 391.5 (388.4 to 394.6) | 80% | 29 | 500 |
-| Trained agent with look-ahead | 396.8 (396.7 to 397.0) | 92% | 31.5 | 60 |
+| Trained agent with look-ahead | 396.8 (396.7 to 396.9) | 92% | 31.3 | 260 |
 | Solver | 397.0 | 100% | 94 | 1000 |
 
 The agent with hidden map sensors trained for 40 minutes against 75 for the main one. Its training score was 83 after 20 minutes and 86 at the end, while the main agent had passed 380 after 10.
