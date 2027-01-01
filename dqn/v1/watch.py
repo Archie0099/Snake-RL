@@ -1,3 +1,4 @@
+import os
 import torch
 import numpy as np
 import pygame
@@ -5,7 +6,7 @@ from collections import deque
 from snake_game import SnakeGame, Direction
 from model import CNNQNet
 
-BEST_MODEL_PATH  = "best_model.pth"
+BEST_MODEL_PATH  = os.path.join(os.path.dirname(os.path.abspath(__file__)), "best_model.pth")
 SPEED_MIN, SPEED_MAX, SPEED_STEP = 5, 3000, 10
 DESPERATION_RATIO = 0.55   # after 55% of timeout budget, force food-seeking
 

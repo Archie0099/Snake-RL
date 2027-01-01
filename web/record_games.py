@@ -81,14 +81,13 @@ def dqn(seed):
     return game.score, moves, foods
 
 
-def lookahead(seed, plays=12, laps=2.0):
+def lookahead(seed):
     sys.path.insert(0, os.path.join(ROOT, "snake_fast"))
     import engine as E
     import lookahead as L
     from net import load_weights
     w = load_weights(os.path.join(ROOT, "snake_fast", "agent.npz"))
-    score, moves, foods = L.record(w, seed, plays, laps)
-    return score, moves, foods
+    return L.record(w, seed)
 
 
 PLAYERS = {

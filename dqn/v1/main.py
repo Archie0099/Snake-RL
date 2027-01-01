@@ -4,7 +4,7 @@ import numpy as np
 from snake_game import SnakeGame
 from agent import SnakeAgent
 
-BEST_MODEL_PATH = "best_model.pth"
+BEST_MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "best_model.pth")
 
 
 def _setup_plot():

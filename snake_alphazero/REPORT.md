@@ -32,7 +32,7 @@ Training benefits from a GPU but runs on CPU. Healthy training shows both losses
 
 ## 6. Tuning knobs and known limitations
 
-Knobs: SIMS_DEFAULT (strength versus speed), TEMP_MOVES (exploration span), C_PUCT, the Dirichlet settings, the learning rate, TRAIN_DIV (training intensity per game), BUFFER_CAP, and MAX_GAME_STEPS. Known limitations and natural next steps: there is no tree reuse between consecutive moves, which would give roughly a 2 times speedup; self-play is single-threaded, so running games in parallel would multiply throughput; truncated-episode value targets lack a bootstrap term; and the network is deliberately small, so widening the trunk or adding residual blocks is the natural way to scale once self-play data is abundant. V_MAX of 20 assumes discounted returns stay under 20, which holds at gamma 0.99 unless the eating cadence becomes extremely fast.
+Knobs: SIMS_DEFAULT (strength versus speed), TEMP_MOVES (exploration span), C_PUCT, the Dirichlet settings, the learning rate, TRAIN_DIV (training intensity per game), BUFFER_CAP, and MAX_GAME_STEPS. Known limitations and natural next steps: there is no tree reuse between consecutive moves, which would give roughly a 2 times speedup; self-play is single-threaded, so running games in parallel would multiply throughput; games stopped by the step cap were given a final value of zero during the training described here (the code now uses the network's own estimate); and the network is deliberately small, so widening the trunk or adding residual blocks is the natural way to scale once self-play data is abundant. V_MAX of 20 assumes discounted returns stay under 20, which holds at gamma 0.99 unless the eating cadence becomes extremely fast.
 
 ## 7. Troubleshooting
 

@@ -75,6 +75,7 @@ def test_training_runs_saves_and_resumes(tmp_path):
     def run(*extra):
         subprocess.run([sys.executable, str(ROOT / "snake_fast" / "train.py"), "--games", "16", "--steps", "16",
                         "--batch", "64", "--out", str(tmp_path), *extra], check=True, capture_output=True, timeout=100)
+        assert (tmp_path / "agent.npz").exists()       # even a very short run leaves an agent
         return torch.load(tmp_path / "last.pt", weights_only=True)
     first = run("--hours", "0.001")
     second = run("--hours", "0.002", "--resume")

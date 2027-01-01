@@ -1,4 +1,5 @@
-"""Bugs found in the original code. Every test here fails on commit 663355b."""
+"""Bugs found in the original code. Each of these fails on commit 663355b, except
+test_search_cannot_foresee_the_next_food, which guards against a wrong fix."""
 import os
 import subprocess
 import sys
@@ -126,3 +127,19 @@ def test_training_sidecar_round_trips_without_unpickling_code(tmp_path):
     torch.save({"optimizer": Evil(), "scores": []}, ckpt + ".train.pth")
     train._load_train_state(ckpt, fresh)
     assert not (tmp_path / "pwned").exists()
+
+
+@pytest.mark.parametrize("folder,module,names", [
+    ("snake_alphazero", "train_az", ["CKPT_LATEST", "CKPT_BEST"]),
+    ("snake_alphazero", "watch_az", ["CKPT_LATEST", "CKPT_BEST"]),
+    ("snake_hybrid", "watch_hybrid", ["CKPT"]),
+    ("dqn/v1", "main", ["BEST_MODEL_PATH"]),
+    ("dqn/v1", "watch", ["BEST_MODEL_PATH"]),
+    ("dqn/v2", "main", ["CKPT_LATEST", "CKPT_BEST", "OLD_MODEL"]),
+    ("dqn/v2", "watch", ["CKPT_LATEST", "CKPT_BEST"]),
+])
+def test_weights_are_read_and_written_next_to_the_code(folder, module, names):
+    """Training from another folder used to ignore the shipped model and start again."""
+    mod = load(folder, module)
+    for name in names:
+        assert os.path.dirname(getattr(mod, name)) == str((ROOT / folder).resolve())

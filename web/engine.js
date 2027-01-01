@@ -213,6 +213,8 @@
   function loadWeights(data) {
     var w = { win: data.win, nFeat: data.nFeat };
     ['w1', 'b1', 'w2', 'b2', 'w3', 'b3'].forEach(function (k) { w[k] = decode(data[k]); });
+    if (w.w1.length !== w.nFeat * w.b1.length || w.w2.length !== w.b1.length * w.b2.length ||
+        w.w3.length !== w.b2.length || w.b3.length !== 1) throw new Error('weights have the wrong shape');
     return w;
   }
 

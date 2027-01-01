@@ -108,7 +108,15 @@ article p { max-width: 62ch; }
 .bar.empty { background: none; border: 1px dashed var(--line); }
 .how { margin: 0; font-size: .85rem; color: var(--muted); }
 
-@media (max-width: 800px) {
+/* a phone held sideways: board on the left, controls beside it */
+@media (max-height: 500px) and (orientation: landscape) and (min-width: 561px) {
+  header { padding-top: 4px; padding-bottom: 4px; }
+  h1 { font-size: 1rem; }
+  main, main[data-mode="race"] { grid-template-columns: minmax(0, 1fr) 232px; }
+  #side { padding-top: 0; gap: 8px; }
+  .banner { font-size: .8rem; padding: 5px 10px; bottom: 6px; }
+}
+@media (max-width: 800px) and (orientation: portrait), (max-width: 560px) {
   header { padding-top: 8px; gap: 8px; }
   h1 { font-size: 1.15rem; }
   nav { width: 100%; }

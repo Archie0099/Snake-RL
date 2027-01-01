@@ -41,7 +41,7 @@ class Agent(nn.Module):
 
 
 def export(agent, path, **meta):
-    """Save the policy as plain arrays (numpy, no torch needed to play)."""
+    """Save the policy as plain arrays, which the compiled player and the browser use."""
     p = [t.detach().cpu().numpy().astype(np.float32) for t in agent.policy.parameters()]
     np.savez(path, w1=p[0], b1=p[1], w2=p[2], b2=p[3], w3=p[4], b3=p[5], **meta)
 

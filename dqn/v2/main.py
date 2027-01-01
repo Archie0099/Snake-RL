@@ -4,9 +4,10 @@ import numpy as np
 from snake_game import SnakeGame
 from agent import SnakeAgent
 
-CKPT_LATEST = "checkpoint_latest.pth"   # rolling save - resume from here
-CKPT_BEST   = "checkpoint_best.pth"     # best mean-100 - watch mode uses this
-OLD_MODEL   = "best_model.pth"          # v1 file (3-channel) - left untouched
+HERE        = os.path.dirname(os.path.abspath(__file__))
+CKPT_LATEST = os.path.join(HERE, "checkpoint_latest.pth")   # rolling save - resume from here
+CKPT_BEST   = os.path.join(HERE, "checkpoint_best.pth")     # best mean-100 - watch mode uses this
+OLD_MODEL   = os.path.join(HERE, "best_model.pth")          # v1 file (3-channel) - left untouched
 
 SAVE_LATEST_EVERY = 100   # games
 PLOT_EVERY        = 100   # games

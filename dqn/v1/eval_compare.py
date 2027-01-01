@@ -19,7 +19,7 @@ import watch as W
 
 device = torch.device("cpu")
 model = CNNQNet().to(device)
-model.load("best_model.pth")          # v1 load: bare state_dict, no meta
+model.load(W.BEST_MODEL_PATH)          # v1 load: bare state_dict, no meta
 model.eval()
 print("loaded v1 best_model.pth\n", flush=True)
 

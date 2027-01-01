@@ -9,7 +9,10 @@
   var HUMAN_MS = 140, END_PAUSE = 1800;
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var trained = window.SNAKE_WEIGHTS ? E.loadWeights(window.SNAKE_WEIGHTS) : null;
+  var trained = null; // a damaged weights file should not take the whole page down
+  try {
+    if (window.SNAKE_WEIGHTS) trained = E.loadWeights(window.SNAKE_WEIGHTS);
+  } catch (e) { console.warn('weights.js could not be read', e); }
   var shapes = trained || E.loadWeights(blankWeights());
   var untrained = E.randomWeights(shapes, 7);
   var replays = (Array.isArray(window.SNAKE_REPLAYS) ? window.SNAKE_REPLAYS : [])
@@ -42,8 +45,13 @@
 
   /* ---------- one game ---------- */
 
+  /* The recorded game on this board, if any. People always get fresh food in Play. */
+  function recording(p) {
+    return state.mode !== 'play' && p.player && p.player.replay || null;
+  }
+
   function reset(p) {
-    var rec = p.player && p.player.replay;
+    var rec = recording(p);
     p.game = E.newGame(undefined, rec ? rec.foods[0] : -1);
     p.meals = 0; p.move = 0; p.over = ''; p.think = null; p.dirty = true;
     p.queue = []; p.started = false; p.overAt = 0;
@@ -58,7 +66,7 @@
   }
 
   function chooseMove(p) {
-    var rec = p.player.replay;
+    var rec = recording(p);
     if (rec) return Number(rec.moves[p.move]);
     if (p.player.net) return (p.think || think(p)).move;
     return E.solverMove(p.game);
@@ -66,7 +74,7 @@
 
   function advance(p) {
     if (p.over) return;
-    var g = p.game, rec = p.player && p.player.replay, action;
+    var g = p.game, rec = recording(p), action;
     if (state.mode === 'play') {
       var want = p.queue.shift();
       var rel = want === undefined ? 0 : (want - g.dir + 4) % 4;
@@ -257,19 +265,21 @@
   /* ---------- layout ---------- */
 
   function fit() {
-    var phone = window.matchMedia('(max-width: 800px)').matches;
+    var phone = window.matchMedia('(max-width: 800px) and (orientation: portrait), (max-width: 560px)').matches;
+    var sideways = window.matchMedia('(max-height: 500px) and (orientation: landscape) and (min-width: 561px)').matches;
+    var thumbs = state.mode === 'play' && window.matchMedia('(pointer: coarse)').matches;
     var width = $('main').clientWidth - 32, size;
     var top = $('#boards').getBoundingClientRect().top + window.scrollY;
     var race = state.mode === 'race';
     if (phone) {
       // leave room under or between the boards for the panel heads
       var room = window.innerHeight - top;
-      size = Math.min(width, 420, race ? (room - 112) / 2 : Math.max(280, room - 120));
+      size = Math.min(width, 420, race ? (room - 112) / 2 : thumbs ? room - 250 : Math.max(280, room - 120));
       size = Math.max(size, 220);
     } else {
-      var side = race ? 280 : 340;
+      var side = sideways ? 232 : race ? 280 : 340;
       var each = race ? (width - side - 24 - 16) / 2 : width - side - 24;
-      size = Math.max(240, Math.min(each, window.innerHeight - top - 62, 680));
+      size = Math.max(sideways ? 180 : 240, Math.min(each, window.innerHeight - top - 62, 680));
     }
     app.style.setProperty('--size', Math.floor(size) + 'px');
     panes.forEach(function (p) { p.dirty = true; });
@@ -329,11 +339,12 @@
     else active().forEach(advance);
   }
 
-  function steer(dir) {
+  function steer(dir, held) {
     var p = panes[0];
     if (state.mode !== 'play') return;
     if (p.over) {
-      if (performance.now() - p.overAt < 600) return; // a late key press should not skip the result
+      // a late or still held key should not skip the result
+      if (held || performance.now() - p.overAt < 600) return;
       reset(p);
     }
     var from = p.queue.length ? p.queue[p.queue.length - 1] : p.game.dir;
@@ -385,7 +396,7 @@
     var tag = e.target.tagName, key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     var field = tag === 'SELECT' || (tag === 'INPUT' && e.target.type === 'range');
     if (field) return; // those controls use arrows and letters themselves
-    if (state.mode === 'play' && key in KEYS) { e.preventDefault(); steer(KEYS[key]); return; }
+    if (state.mode === 'play' && key in KEYS) { e.preventDefault(); steer(KEYS[key], e.repeat); return; }
     if (key === ' ') {
       if (tag === 'BUTTON' || tag === 'INPUT') return; // the control handles space itself
       e.preventDefault(); toggle();
@@ -437,7 +448,8 @@
       if (text !== undefined) n.textContent = text;
       return n;
     };
-    (window.SNAKE_RESULTS || []).forEach(function (r) {
+    (Array.isArray(window.SNAKE_RESULTS) ? window.SNAKE_RESULTS : []).forEach(function (r) {
+      if (!r || !r.name) return;
       var li = el('li'), row = el('div', 'row'), bar = el('div', 'bar');
       row.append(el('span', '', r.name), el('span', '', num(r.mean) ? String(r.mean) : 'not measured yet'));
       bar.setAttribute('aria-hidden', 'true');

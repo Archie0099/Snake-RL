@@ -1,3 +1,4 @@
+import json
 import sys
 
 import numpy as np
@@ -9,6 +10,7 @@ sys.path.insert(0, str(ROOT / "snake_fast"))
 import engine as E  # noqa: E402
 import evaluate as V  # noqa: E402
 import lookahead as L  # noqa: E402
+from net import load_weights  # noqa: E402
 
 
 def scratch():
@@ -35,16 +37,30 @@ def test_walks_out_of_a_trap_the_policy_would_enter():
 
 
 def test_games_finish_and_repeat_with_the_same_seed():
-    w = V.random_weights()
-    a, b = L.play_games(w, 2, plays=2, laps=0.5, seed=3), L.play_games(w, 2, plays=2, laps=0.5, seed=3)
+    w = load_weights(ROOT / "snake_fast" / "agent.npz")
+    a, b = L.play_games(w, 2, plays=1, laps=0.5, seed=3), L.play_games(w, 2, plays=1, laps=0.5, seed=3)
     assert (a["end"] > 0).all() and (a["score"] == b["score"]).all()
 
 
 def test_a_recorded_game_replays_to_the_same_score():
-    score, moves, foods = L.record(V.random_weights(), 3, plays=2, laps=0.5)
+    score, moves, foods = L.record(load_weights(ROOT / "snake_fast" / "agent.npz"), 3, plays=1, laps=0.5)
     game = E.Games(1, seed=9)
     game.st[0, E.FOOD] = foods[0]
     for a in moves:
         assert game.st[0, E.DONE] == 0
-        E.step(game.stamp[0], game.body[0], game.st[0], a, foods[min(game.st[0, E.SCORE] + 1, len(foods) - 1)])
+        meal = game.st[0, E.SCORE] + 1                 # no food is left to place on a full board
+        E.step(game.stamp[0], game.body[0], game.st[0], a, foods[meal] if meal < len(foods) else -1)
     assert game.st[0, E.SCORE] == score and game.st[0, E.DONE] != 0
+
+
+def test_does_not_circle_until_it_starves():
+    """A real position from which the shipped agent's favourite moves go round for
+    ever without dying, so every check used to call the plan safe."""
+    pos = json.loads((ROOT / "tests" / "circling_position.json").read_text())
+    game = E.Games(1, seed=1)
+    place(game, [divmod(c, 20) for c in pos["cells"]], pos["dir"], divmod(pos["food"], 20))
+    stamp, body, st = game.stamp[0], game.body[0], game.st[0]
+    w, tools = load_weights(ROOT / "snake_fast" / "agent.npz"), scratch()
+    np.random.seed(0)
+    L.one_meal(stamp, body, st, 4, 1.5, w, tools, np.empty(0, np.int64), 0)
+    assert st[E.DONE] != E.STARVED and st[E.SCORE] == 1

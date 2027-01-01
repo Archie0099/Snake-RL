@@ -11,7 +11,8 @@ No examples, no teacher and no distance shaping. A new agent dies long before th
 crowded, so half of the new games start from longer positions the agent reached
 itself earlier in training (see Positions). Writes to --out:
     agent.npz    best policy so far by test games (this is what plays)
-    last.pt      everything needed to resume
+    last.pt      network, optimiser and counters, for --resume (saved positions are
+                 not kept, a resumed run collects new ones)
     history.jsonl  one line per report
 """
 
@@ -119,6 +120,19 @@ def main():
         torch.save({"agent": agent.state_dict(), "opt": opt.state_dict(),
                     "spent": time.time() - t0, "frames": frames, "best": best}, f_last)
 
+    def test():
+        """Score 64 full games and keep the agent if it is the best so far. No time
+        limit: that would hide how the longest games finish."""
+        nonlocal best
+        tmp = os.path.join(a.out, "candidate.npz")
+        export(agent, tmp)
+        r = play_games(load_weights(tmp), 64, seed=12345)
+        score = round(float(r["score"].mean()), 1)
+        if score > best:
+            best = score
+            export(agent, f_agent, frames=frames, test=best)
+        return dict(test=score, test_won=int((r["end"] == E.WON).sum()))
+
     try:
         while time.time() - t0 < budget:
             left = max(0.0, 1.0 - (time.time() - t0) / budget)
@@ -180,20 +194,15 @@ def main():
                            starved=sum(r[1] == E.STARVED for r in recent), won=sum(r[1] == E.WON for r in recent))
                 if now - last_test > a.test_every * 60:
                     last_test = now
-                    tmp = os.path.join(a.out, "candidate.npz")
-                    export(agent, tmp)
-                    # Play to the end: a time limit would hide how the longest games finish.
-                    r = play_games(load_weights(tmp), 64, seed=12345)
-                    row["test"] = round(float(r["score"].mean()), 1)
-                    row["test_won"] = int((r["end"] == E.WON).sum())
-                    if row["test"] > best:
-                        best = row["test"]
-                        export(agent, f_agent, frames=frames, test=best)
+                    row.update(test())
                     save()
                 with open(f_hist, "a") as f:
                     f.write(json.dumps(row) + "\n")
                 print(row, flush=True)
+        print("final test", test())
     except KeyboardInterrupt:
+        if not os.path.exists(f_agent):
+            export(agent, f_agent, frames=frames)
         print("stopped, progress saved")
     save()
 
