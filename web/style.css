@@ -26,8 +26,8 @@ main { display: flex; flex-direction: column; align-items: center; padding: 0 16
 .panehead { height: 40px; display: flex; align-items: center; }
 .pick { min-width: 0; }
 .pick select { max-width: 100%; margin-left: -4px; text-overflow: ellipsis; }
-.board { position: relative; width: var(--s); height: var(--s); box-shadow: 0 0 0 1px #2a2d2a; border-radius: 6px; }
-canvas { display: block; width: 100%; height: 100%; border-radius: 6px; }
+.board { position: relative; width: var(--s); height: var(--s); box-shadow: 0 0 0 1px var(--line); }
+canvas { display: block; width: 100%; height: 100%; }
 main:is([data-mode="play"], [data-mode="versus"]) .pane:first-child canvas { touch-action: none; }
 .banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 20px); padding: 10px 16px; background: #000; box-shadow: 0 0 0 1px #555; text-align: center; text-wrap: balance; pointer-events: none; }
 
