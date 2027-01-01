@@ -248,3 +248,10 @@ def test_shipped_recordings_play_through_to_their_score():
     for g in games:
         assert g["early"] == 0 and g["done"], g           # ends exactly on the last move
         assert g["note"].endswith(f": {g['meals']}."), g
+
+
+def test_every_script_and_style_the_page_loads_is_shipped():
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    files = re.findall(r'(?:src|href)="([^"#:]+)"', page)
+    assert {"draw.js", "sound.js", "app.js", "engine.js", "style.css"} <= set(files)
+    assert all((ROOT / "web" / f).exists() for f in files)

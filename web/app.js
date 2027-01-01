@@ -7,6 +7,7 @@
 
   var SPEEDS = [2, 5, 10, 20, 40, 100, 300, 1000, 3000, 10000]; // moves per second
   var HUMAN_MS = 140, END_PAUSE = 1800;
+  var Draw = window.SnakeDraw, Sound = window.SnakeSound;
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var trained = null; // a damaged weights file should not take the whole page down
@@ -34,7 +35,7 @@
 
   var touchy = window.matchMedia('(pointer: coarse)').matches;
   var app = $('#app');
-  var state = { mode: 'watch', running: !reduced, speed: 3, overlay: false, due: 0, last: null, restartAt: 0 };
+  var state = { mode: 'watch', running: !reduced, speed: 3, heat: false, due: 0, last: null, restartAt: 0 };
 
   var panes = $$('.pane').map(function (el, i) {
     return {
@@ -46,9 +47,13 @@
 
   /* ---------- one game ---------- */
 
-  /* The recorded game on this board, if any. People always get fresh food in Play. */
+  /* Is a person playing in this mode, and on this board? */
+  function hands() { return state.mode === 'play' || state.mode === 'versus'; }
+  function isYou(p) { return hands() && p.index === 0; }
+
+  /* The recorded game on this board, if any. People always get fresh food. */
   function recording(p) {
-    return state.mode !== 'play' && p.player && p.player.replay || null;
+    return !isYou(p) && p.player && p.player.replay || null;
   }
 
   function reset(p) {
@@ -76,7 +81,7 @@
   function advance(p) {
     if (p.over) return;
     var g = p.game, rec = recording(p), action;
-    if (state.mode === 'play') {
+    if (isYou(p)) {
       var want = p.queue.shift();
       var rel = want === undefined ? 0 : (want - g.dir + 4) % 4;
       action = rel === 1 ? 1 : rel === 3 ? 2 : 0;
@@ -86,7 +91,9 @@
     }
     var cell = E.target(g, action);
     var next = rec && p.meals + 1 < rec.foods.length ? rec.foods[p.meals + 1] : -1;
-    p.meals += E.step(g, action, next);
+    var ate = E.step(g, action, next);
+    p.meals += ate;
+    if (ate && p.index === 0) Sound.play('bite', g.score);
     p.move++;
     p.think = null;
     p.dirty = true;
@@ -97,21 +104,28 @@
   }
 
   function finish(p, why) {
-    var human = state.mode === 'play';
+    var human = isYou(p);
     if (human) why = why.replace('its own', 'your own');
-    p.over = why + ' at ' + p.game.score;
+    p.over = p.game.done === E.WON ? 'Filled the whole board!' : why + ' at ' + p.game.score;
+    if (p.index === 0 || p.game.done === E.WON) Sound.play(p.game.done === E.WON ? 'win' : 'crash');
     p.last = p.over;
     p.overAt = performance.now();
-    if (human) saveBest(p.game.score);
+    if (!human) return;
+    saveBest(p.game.score);
+    if (state.mode !== 'versus') return;
+    var you = p.game.score, ai = panes[1].game.score; // the round ends when you crash
+    p.over = you > ai ? 'You beat the AI, ' + you + ' to ' + ai : you === ai ? 'A draw, ' + you + ' each' : 'The AI wins, ' + ai + ' to ' + you;
+    if (you > ai) { Sound.play('win'); if (!reduced) Draw.confetti(p); }
   }
 
   function restartAll() {
     active().forEach(reset);
     state.restartAt = 0; state.due = 0;
-    if (state.mode === 'play') state.running = true;
+    if (hands()) state.running = true;
+    passed = -1;
   }
 
-  function active() { return state.mode === 'race' ? panes : [panes[0]]; }
+  function active() { return state.mode === 'race' || state.mode === 'versus' ? panes : [panes[0]]; }
 
   /* ---------- best score ---------- */
 
@@ -125,86 +139,39 @@
 
   /* ---------- drawing ---------- */
 
-  var colors = {};
-  function readColors() {
-    var css = getComputedStyle(document.documentElement);
-    ['board', 'grid', 'head', 'neck', 'tail', 'food', 'shine', 'reach'].forEach(function (k) {
-      colors[k] = css.getPropertyValue('--' + k).trim();
-    });
-    panes.forEach(function (p) { p.dirty = true; });
-  }
-
-  function hex(c) {
-    var n = parseInt(c.slice(1), 16);
-    return [n >> 16, (n >> 8) & 255, n & 255];
-  }
-
   function draw(p) {
-    var cv = p.canvas, dpr = window.devicePixelRatio || 1;
-    var px = Math.round(cv.clientWidth * dpr);
-    if (!px) return;
-    if (cv.width !== px) { cv.width = px; cv.height = px; }
-    var ctx = cv.getContext('2d'), s = px / E.N, g = p.game, i, c;
-    var cx = function (cell) { return (cell % E.N + 0.5) * s; };
-    var cy = function (cell) { return (Math.floor(cell / E.N) + 0.5) * s; };
-    ctx.fillStyle = colors.board;
-    ctx.fillRect(0, 0, px, px);
+    var perSec = hands() ? 1000 / HUMAN_MS : SPEEDS[state.speed];
+    var still = !state.running || (hands() && !panes[0].started) || (hands() && panes[0].over) || perSec > 60;
+    Draw.draw(p, { heat: state.heat, calm: reduced, glide: still ? 1 : Math.min(1, state.due) });
+  }
 
-    if (state.overlay && state.mode !== 'play' && !p.over) {
-      var dist = E.reachable(g);
-      // one path, one fill: separate squares would overlap and draw a grid of darker seams
-      ctx.fillStyle = colors.reach;
-      ctx.beginPath();
-      for (c = 0; c < E.CELLS; c++) {
-        if (dist[c] >= 0) ctx.rect(cx(c) - s / 2, cy(c) - s / 2, s, s);
-      }
-      ctx.fill();
-    }
-    var line = Math.max(1, Math.round(px / 620));
-    ctx.fillStyle = colors.grid;
-    for (i = 0; i <= E.N; i++) {
-      var at = Math.min(px - line, Math.round(i * s));
-      ctx.fillRect(at, 0, line, px);
-      ctx.fillRect(0, at, px, line);
-    }
-    var block = function (cell, size, radius) {
-      ctx.beginPath();
-      ctx.roundRect(cx(cell) - size / 2, cy(cell) - size / 2, size, size, radius);
-      ctx.fill();
-    };
+  /* ---------- score ladder ---------- */
 
-    if (g.food >= 0) {
-      ctx.fillStyle = colors.food;
-      block(g.food, s * 0.84, s * 0.16);
-      ctx.fillStyle = colors.shine;
-      ctx.beginPath(); ctx.arc(cx(g.food) - s * 0.17, cy(g.food) - s * 0.17, s * 0.09, 0, 7); ctx.fill();
-    }
+  // the old agents' average scores, as rungs to climb past
+  var rungs = [['AlphaZero with tree search', 'Old AlphaZero'], ['DQN with its search', 'Old DQN'], ['New agent', 'New agent']]
+    .map(function (n) {
+      var row = (Array.isArray(window.SNAKE_RESULTS) ? window.SNAKE_RESULTS : []).filter(function (r) { return r && r.name === n[0] && r.mean > 0; })[0];
+      return row && { name: n[1], at: row.mean };
+    }).filter(Boolean).concat({ name: 'Full board', at: 397 });
+  var passed = -1;
+  rungs.forEach(function (r) {
+    r.el = document.createElement('li');
+    r.el.style.setProperty('--at', r.at / 397);
+    r.el.innerHTML = '<span></span><b></b>';
+    r.el.firstChild.textContent = r.name; r.el.lastChild.textContent = Math.round(r.at);
+    $('#rungs').append(r.el);
+  });
 
-    // Blocks that darken towards the tail. A short link joins each block to the next
-    // one, so the path can still be followed when the snake lies next to itself.
-    var cells = E.snake(g), L = cells.length, neck = hex(colors.neck), tail = hex(colors.tail);
-    for (i = L - 1; i > 0; i--) {
-      var t = i / Math.max(1, L - 1), c0 = cells[i], c1 = cells[i - 1];
-      var shade = function (k) { return 'rgb(' + neck.map(function (v, j) { return Math.round(k * (v + (tail[j] - v) * t)); }).join(',') + ')'; };
-      ctx.fillStyle = shade(0.62);
-      var w = s * 0.46, mx = (cx(c0) + cx(c1)) / 2, my = (cy(c0) + cy(c1)) / 2;
-      ctx.fillRect(mx - w / 2, my - w / 2, w, w);
-      ctx.fillStyle = shade(1);
-      block(c0, s * 0.86, s * 0.14);
-    }
-
-    var h = cells[0], fx = E.DC[g.dir], fy = E.DR[g.dir], x = cx(h), y = cy(h);
-    // after a crash the direction has turned but the head has not moved
-    if (g.done === E.DIED && L > 1) { fx = x === cx(cells[1]) ? 0 : Math.sign(x - cx(cells[1])); fy = y === cy(cells[1]) ? 0 : Math.sign(y - cy(cells[1])); }
-    ctx.fillStyle = colors.head;
-    block(h, s * 0.9, s * 0.18);
-    [-1, 1].forEach(function (side) {
-      var ex = x + fx * s * 0.2 - fy * side * s * 0.2, ey = y + fy * s * 0.2 + fx * side * s * 0.2;
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(ex, ey, s * 0.13, 0, 7); ctx.fill();
-      ctx.fillStyle = '#000';
-      ctx.beginPath(); ctx.arc(ex + fx * s * 0.03, ey + fy * s * 0.03, s * 0.065, 0, 7); ctx.fill();
-    });
+  function climb() {
+    var score = panes[0].game.score, two = active().length > 1, done = rungs.filter(function (r) { return score >= r.at; }).length;
+    $('#track').style.setProperty('--a', score / 397);
+    $('#track').style.setProperty('--b', two ? panes[1].game.score / 397 : 0);
+    $('#markb').hidden = !two;
+    if (done === passed) return;
+    rungs.forEach(function (r, i) { r.el.classList.toggle('passed', i < done); r.el.classList.toggle('next', i === done); });
+    if (passed >= 0 && done > passed) { Sound.play('rung'); state.cheer = { text: 'Passed ' + rungs[done - 1].name + '!', until: performance.now() + 2200 }; }
+    passed = done;
+    setText($('#goal'), rungs[done] ? 'Next: ' + rungs[done].name + ', ' + Math.round(rungs[done].at) : 'Nothing left to beat');
   }
 
   /* ---------- text ---------- */
@@ -213,9 +180,9 @@
 
   function refresh(now) {
     active().forEach(function (p) {
-      var g = p.game, human = state.mode === 'play';
+      var g = p.game, human = isYou(p);
+      draw(p); // every frame: the snake glides between moves
       if (p.dirty) {
-        draw(p);
         p.dirty = false;
         setText(p.score, String(g.score));
         p.canvas.setAttribute('aria-label', 'Snake board, score ' + g.score + (p.over ? ', ' + p.over : ''));
@@ -228,13 +195,15 @@
       // they could hide the food.
       var msg = p.over, how = touchy ? 'Swipe' : 'Press an arrow key';
       if (human && p.over) msg = p.over + '. ' + how + ' to go again';
-      if (human) setText($('.youlabel'), p.over ? 'Game over' : !p.started ? how + ' to start' : state.running ? 'You' : 'Paused');
+      if (!human && hands() && !p.over && panes[0].over) msg = '';
+      if (human) setText($('.youlabel'), p.over ? 'Game over' : !p.started ? how + ' to start' : !state.running ? 'Paused' : state.cheer && state.cheer.until > now ? state.cheer.text : 'You');
       p.banner.hidden = !msg;
       setText(p.banner, msg);
       setText($$('[data-stat="last"]')[p.index], p.last || '-');
     });
+    climb();
     setText($('#best'), String(best));
-    var moving = state.running && (state.mode !== 'play' || (panes[0].started && !panes[0].over));
+    var moving = state.running && (!hands() || (panes[0].started && !panes[0].over));
     setText($('#toggle'), moving ? 'Pause' : 'Play');
   }
 
@@ -253,12 +222,12 @@
   function frame(now) {
     var dt = state.last === null ? 0 : Math.min(100, now - state.last);
     state.last = now;
-    var human = state.mode === 'play', list = active();
+    var human = hands(), list = active();
     if (state.running && (!human || panes[0].started)) {
       var perSec = human ? 1000 / HUMAN_MS : SPEEDS[state.speed];
       state.due += dt * perSec / 1000;
       var start = performance.now();
-      while (state.due >= 1 && list.some(function (p) { return !p.over; })) {
+      while (state.due >= 1 && (human ? !panes[0].over : list.some(function (p) { return !p.over; }))) {
         list.forEach(advance);
         state.due -= 1;
         // never freeze the page: drop the backlog on slow devices
@@ -266,7 +235,7 @@
       }
       if (!human && list.every(function (p) { return p.over; })) {
         state.due = 0;
-        if (!state.restartAt) state.restartAt = now + END_PAUSE;
+        if (!state.restartAt) state.restartAt = now + (list.some(function (p) { return p.game.done === E.WON; }) ? 6000 : END_PAUSE); // time to enjoy a full board
         else if (now >= state.restartAt) restartAll();
       }
     } else {
@@ -282,15 +251,17 @@
     var is = function (q) { return window.matchMedia(q).matches; };
     var stacked = is('(max-width: 800px) and (orientation: portrait), (max-width: 560px)');
     var sideways = is('(max-height: 500px) and (orientation: landscape) and (min-width: 561px)');
-    var race = state.mode === 'race', width = $('main').clientWidth - 32;
+    var two = active().length > 1, versus = state.mode === 'versus', main = $('main');
+    var wide = is('(min-width: 1100px)') && !sideways, width = main.clientWidth - 32;
     var tall = function (id) { var h = $(id).offsetHeight; return h ? h + 10 : 0; };
-    var room = window.innerHeight - $('#boards').getBoundingClientRect().top - window.scrollY - 52 - 8;
-    if (!sideways) room -= tall('#bar') + tall('#dpad');
-    else width -= 24 + 250;                                   // the controls sit beside the board
-    if (race && stacked) room = (room - 52 - 4) / 2;
-    else if (race) width = (width - 20) / 2;
-    else if (state.mode === 'watch' && is('(min-width: 1180px)')) width -= 2 * 280; // room for the details
-    var size = Math.max(sideways || race && stacked ? 160 : 220, Math.min(width, room, 760));
+    var room = window.innerHeight - $('#boards').getBoundingClientRect().top - window.scrollY - panes[0].el.firstElementChild.offsetHeight - 24;
+    if (sideways) width -= 24 + 250;                          // the controls sit beside the board
+    else room -= tall('#bar') + tall('#dpad') + (wide ? 0 : tall('#ladder'));
+    if (wide) width -= 2 * (180 + 28);                        // modes on the left, ladder on the right
+    if (versus && stacked) room -= 88;                        // the AI gets a small board of its own
+    else if (two && stacked) room = (room - panes[1].el.firstElementChild.offsetHeight - 14) / 2;
+    else if (two) width = (width - 24) / 2;
+    var size = Math.max(sideways || two ? 150 : 220, Math.min(width, room, 760));
     app.style.setProperty('--size', Math.floor(size) + 'px');
     panes.forEach(function (p) { p.dirty = true; });
   }
@@ -316,8 +287,10 @@
     state.mode = mode;
     app.setAttribute('data-mode', mode);
     $$('nav button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
-    var human = mode === 'play';
-    panes[1].el.hidden = mode !== 'race';
+    var human = hands();
+    panes[1].el.hidden = active().length < 2;
+    if (mode === 'versus') setPlayer(panes[1], 'learned');
+    if (mode === 'race') setPlayer(panes[1], replays.some(function (r) { return r.id === 'alphazero'; }) ? 'replay:alphazero' : 'solver');
     $('.pick', panes[0].el).hidden = human;
     $('.youlabel').hidden = !human;
     panes.forEach(function (p) { p.last = ''; });
@@ -330,15 +303,15 @@
   function toggle() {
     state.due = 0;
     var p = panes[0];
-    if (state.mode === 'play' && (p.over || !p.started)) { // the button reads Play: start a game
-      if (p.over) reset(p);
+    if (hands() && (p.over || !p.started)) { // the button reads Play: start a game
+      if (p.over) restartAll();
       p.started = true;
       state.running = true;
     } else state.running = !state.running;
   }
 
   function stepOnce() {
-    if (state.mode === 'play') return;
+    if (hands()) return;
     state.running = false;
     if (active().every(function (p) { return p.over; })) restartAll();
     else active().forEach(advance);
@@ -346,11 +319,11 @@
 
   function steer(dir, held) {
     var p = panes[0];
-    if (state.mode !== 'play') return;
+    if (!hands()) return;
     if (p.over) {
       // a late or still held key should not skip the result
       if (held || performance.now() - p.overAt < 600) return;
-      reset(p);
+      restartAll();
     }
     var from = p.queue.length ? p.queue[p.queue.length - 1] : p.game.dir;
     var opposite = (dir + 2) % 4 === from;
@@ -392,7 +365,16 @@
     $('#more').setAttribute('aria-expanded', String(open));
   });
   $('#speed').addEventListener('input', function (e) { setSpeed(Number(e.target.value)); });
-  $('#overlay').addEventListener('change', function (e) { state.overlay = e.target.checked; panes[0].dirty = true; });
+  $('#heat').addEventListener('click', function () {
+    state.heat = !state.heat;
+    $('#heat').setAttribute('aria-pressed', String(state.heat));
+    $('#legend').hidden = !state.heat;
+  });
+  $('#sound').addEventListener('click', function () {
+    var on = Sound.toggle();
+    $('#sound').setAttribute('aria-pressed', String(on));
+    setText($('#sound span'), on ? 'Sound on' : 'Sound off');
+  });
 
   // pointerdown, not click: a turn should register the moment the finger lands
   $$('#dpad button').forEach(function (b) {
@@ -406,7 +388,7 @@
     var tag = e.target.tagName, key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     var field = tag === 'SELECT' || (tag === 'INPUT' && e.target.type === 'range');
     if (field) return; // those controls use arrows and letters themselves
-    if (state.mode === 'play' && key in KEYS) { e.preventDefault(); steer(KEYS[key], e.repeat); return; }
+    if (hands() && key in KEYS) { e.preventDefault(); steer(KEYS[key], e.repeat); return; }
     if (key === ' ') {
       if (tag === 'BUTTON' || tag === 'INPUT') return; // the control handles space itself
       e.preventDefault(); toggle();
@@ -414,9 +396,10 @@
     else if (key === 'r') restartAll();
     else if (key === '+' || key === '=') setSpeed(state.speed + 1);
     else if (key === '-') setSpeed(state.speed - 1);
-    else if (key === 'o' && state.mode !== 'play') { $('#overlay').click(); }
-    else if (key === 'i' && state.mode !== 'play') { $('#more').click(); }
-    else if (key === '1' || key === '2' || key === '3') setMode(['watch', 'race', 'play'][key - 1]);
+    else if (key === 'h') $('#heat').click();
+    else if (key === 'm') $('#sound').click();
+    else if (key === 'i' && !hands()) $('#more').click();
+    else if (/^[1-4]$/.test(key)) setMode(['watch', 'versus', 'race', 'play'][key - 1]);
   });
 
   // after a mouse or finger press, give the keys back to the page shortcuts
@@ -428,7 +411,7 @@
   var touch = null;
   var board = panes[0].canvas;
   board.addEventListener('pointerdown', function (e) {
-    if (state.mode !== 'play') return;
+    if (!hands()) return;
     touch = { x: e.clientX, y: e.clientY };
     board.setPointerCapture(e.pointerId);
   });
@@ -441,10 +424,10 @@
   });
   ['pointerup', 'pointercancel'].forEach(function (t) { board.addEventListener(t, function () { touch = null; }); });
   // touch-action alone is not honoured everywhere
-  board.addEventListener('touchmove', function (e) { if (state.mode === 'play') e.preventDefault(); }, { passive: false });
+  board.addEventListener('touchmove', function (e) { if (hands()) e.preventDefault(); }, { passive: false });
 
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden && state.mode === 'play' && panes[0].started) state.running = false;
+    if (document.hidden && hands() && panes[0].started) state.running = false;
   });
 
   /* ---------- results chart ---------- */
@@ -485,7 +468,6 @@
 
   /* ---------- start ---------- */
 
-  readColors();
   // phone toolbars change the height while scrolling; the boards should not jump then
   var lastW = window.innerWidth, lastH = window.innerHeight;
   window.addEventListener('resize', function () {
