@@ -78,7 +78,7 @@ def test_training_runs_saves_and_resumes(tmp_path):
         assert (tmp_path / "agent.npz").exists()       # even a very short run leaves an agent
         return torch.load(tmp_path / "last.pt", weights_only=True)
     first = run("--hours", "0.001")
-    second = run("--hours", "0.002", "--resume")
+    second = run("--hours", str(first["spent"] / 3600 + 0.001), "--resume")
     assert second["frames"] > first["frames"] > 0
 
 
@@ -102,3 +102,26 @@ def test_no_map_agent_really_cannot_see_the_map_sensors(tmp_path):
                    check=True, capture_output=True, timeout=100)
     weights = torch.load(tmp_path / "last.pt", weights_only=True)["agent"]["policy.0.weight"]
     assert (weights[:, train.MAP_SENSORS] == 0).all() and (weights[:, :7] != 0).any()
+
+
+def test_final_test_is_not_counted_as_training_time(tmp_path, monkeypatch):
+    """Otherwise a resumed run can find its time already used up and learn nothing.
+    A fake clock makes this exact: each look takes 0.01 s, the final test 1000 s."""
+    class Clock:
+        now = 0.0
+
+        @classmethod
+        def time(cls):
+            cls.now += 0.01
+            return cls.now
+
+    def slow_test(w, n, seed):
+        Clock.now += 1000
+        return dict(score=np.zeros(n), end=np.zeros(n))
+    monkeypatch.setattr(train, "time", Clock)
+    monkeypatch.setattr(train, "play_games", slow_test)
+    monkeypatch.setattr(sys, "argv", ["train.py", "--games", "16", "--steps", "16", "--batch", "64",
+                                      "--hours", "0.0001", "--out", str(tmp_path)])
+    train.main()
+    assert Clock.now > 1000
+    assert torch.load(tmp_path / "last.pt", weights_only=True)["spent"] < 10

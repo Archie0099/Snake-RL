@@ -115,10 +115,11 @@ def main():
     pool, coin = Positions(a.seed), np.random.default_rng(a.seed)
     fresh = np.ones(a.games, bool)              # only full games count in the log
     last_report = last_test = time.time()
+    trained = None                              # seconds of training, set once it is over
 
     def save():
         torch.save({"agent": agent.state_dict(), "opt": opt.state_dict(),
-                    "spent": time.time() - t0, "frames": frames, "best": best}, f_last)
+                    "spent": trained or time.time() - t0, "frames": frames, "best": best}, f_last)
 
     def test():
         """Score 64 full games and keep the agent if it is the best so far. No time
@@ -199,6 +200,7 @@ def main():
                 with open(f_hist, "a") as f:
                     f.write(json.dumps(row) + "\n")
                 print(row, flush=True)
+        trained = time.time() - t0              # a resumed run should not pay for this last test
         print("final test", test())
     except KeyboardInterrupt:
         if not os.path.exists(f_agent):
