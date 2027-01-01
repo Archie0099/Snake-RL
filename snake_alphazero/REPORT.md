@@ -1,5 +1,7 @@
 # Snake AlphaZero: technical report
 
+Note: this report is kept as written at the time. The numbers were measured again later with more games, and a newer agent and a solver were added in `../snake_fast`. The current results are in the main README.
+
 A record of the AlphaZero-style Snake project: the design, the components, what was validated during development, and the final training outcome.
 
 ## 1. Summary

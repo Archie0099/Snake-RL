@@ -61,7 +61,7 @@ Self-play training writes az_latest.pth every 10 games and on Ctrl+C, and saves 
 
 ## Result
 
-This network was trained to its ceiling. It peaked around game 2539 (best mean-50 of 51.1, best single game of 78), and a further 1,761 games of self-play produced no improvement, which is the evidence that a network this small had reached its limit. About 55 points is a genuine self-play result: the agent learned to play with only legality masking and a small shaping reward, no hand-coded strategy. It is not directly comparable to the Deep Q-Network hybrid in `../dqn`, whose roughly 95 comes almost entirely from hand-coded search. Pushing meaningfully past 55 would need a larger network trained from scratch, which is a separate project. The design and training details are in REPORT.md.
+This network was trained to its ceiling. It peaked around game 2539 (best mean-50 of 51.1, best single game of 78), and a further 1,761 games of self-play produced no improvement, which is the evidence that a network this small had reached its limit. The scores above are a genuine self-play result: the agent learned to play with only legality masking and a small shaping reward, no hand-coded strategy. It is not directly comparable to the Deep Q-Network hybrid in `../dqn`, whose roughly 90 comes almost entirely from hand-coded search. Getting much further from the raw board would probably need a larger network trained from scratch. The newer agent in `../snake_fast` takes another route, a smaller network with hand-written sensors, and averages 391.5. The design and training details are in REPORT.md.
 
 ## Tuning knobs
 

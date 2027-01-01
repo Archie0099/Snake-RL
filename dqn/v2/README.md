@@ -2,7 +2,7 @@
 
 A Snake agent on a 20 by 20 grid that combines a convolutional network trained with Double DQN and prioritized experience replay with a search-based safety layer (flood fill and breadth-first search). This is a from-scratch rewrite of v1 that fixes its algorithmic bugs and enriches the state input.
 
-Honesty note: the scores come from the hybrid system. The flood-fill safety filter and the three-tier watch mode are rule-based search, so the results are not directly comparable to pure reinforcement-learning numbers (which usually top out around 60 on this grid). To measure the network alone, run it greedily with the safety filter disabled and report that number separately. The included eval_compare.py does exactly that, and the finding is that the network alone scores about 4 points while the search produces the rest. The full breakdown is in `../REPORT.md`.
+Honesty note: the scores come from the hybrid system. The flood-fill safety filter and the three-tier watch mode are rule-based search, so the results are not directly comparable to pure reinforcement-learning numbers. To measure the network alone, run it greedily with the safety filter disabled and report that number separately. The included eval_compare.py does exactly that, and the finding is that the network alone averages 5.5 points (100 games) while the search produces the rest. The full breakdown is in `../REPORT.md`.
 
 ## What changed from v1
 
