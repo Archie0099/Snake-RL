@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<title>Snake: learned or hand-written?</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 13h7V8H6V3h8' fill='none' stroke='%23237a5b' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#121212">
+<title>Snake-RL</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 13h7V8H6V3h8' fill='none' stroke='%2350ff50' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>Snake: learned or hand-written?</h1>
+  <h1>Snake-RL</h1>
   <nav aria-label="Mode">
     <button type="button" data-mode="watch" aria-pressed="true">Watch</button>
     <button type="button" data-mode="race" aria-pressed="false">Race</button>
@@ -36,73 +37,62 @@
     </section>
   </div>
 
-  <div id="side">
-    <div id="controls">
-      <div class="buttons">
-        <button type="button" id="toggle" class="primary">Pause</button>
-        <button type="button" id="stepbtn">Step</button>
-        <button type="button" id="restart">Restart</button>
-      </div>
-      <label class="speed" id="speedrow">
-        <span>Speed</span>
-        <input type="range" id="speed" min="0" max="9" step="1" value="3">
-        <output id="speedout" for="speed"></output>
-      </label>
-    </div>
+  <div id="bar" role="group" aria-label="Controls">
+    <button type="button" id="toggle" class="primary">Pause</button>
+    <button type="button" id="stepbtn" class="icon" aria-label="One step" title="One step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM16 5h3v14h-3z"/></svg></button>
+    <button type="button" id="restart" class="icon" aria-label="Restart" title="Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L6 6l6 5V7a5.5 5.5 0 1 1-5.5 5.5h-2A7.500 7.500 0 1 0 12 5z"/></svg></button>
+    <label id="speedrow"><span class="sr">Speed</span>
+      <input type="range" id="speed" min="0" max="9" step="1" value="3">
+      <output id="speedout" for="speed"></output>
+    </label>
+    <p id="bestline">Best <b id="best">0</b></p>
+    <button type="button" id="more" aria-expanded="false" aria-controls="details">Details</button>
+  </div>
 
-    <div id="dpad" aria-label="Direction buttons" role="group">
-      <button type="button" data-dir="3" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6l7 10H5z"/></svg></button>
-      <button type="button" data-dir="2" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l10-7v14z"/></svg></button>
-      <button type="button" data-dir="1" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18L5 8h14z"/></svg></button>
-      <button type="button" data-dir="0" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12L8 19V5z"/></svg></button>
-    </div>
+  <div id="dpad" aria-label="Direction buttons" role="group">
+    <button type="button" data-dir="3" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6l7 10H5z"/></svg></button>
+    <button type="button" data-dir="2" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l10-7v14z"/></svg></button>
+    <button type="button" data-dir="1" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18L5 8h14z"/></svg></button>
+    <button type="button" data-dir="0" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12L8 19V5z"/></svg></button>
+  </div>
 
-    <p id="about" class="note"></p>
-
-    <section id="thinking" aria-labelledby="thinkhead">
-      <h2 id="thinkhead">What the network is thinking</h2>
+  <section id="details" aria-label="Details" hidden>
+    <p id="about"></p>
+    <div id="thinking">
+      <h2>Next move</h2>
       <dl id="probs">
         <div><dt>Straight</dt><dd><span class="track"><i></i></span><output></output></dd></div>
-        <div><dt>Turn right</dt><dd><span class="track"><i></i></span><output></output></dd></div>
-        <div><dt>Turn left</dt><dd><span class="track"><i></i></span><output></output></dd></div>
+        <div><dt>Right</dt><dd><span class="track"><i></i></span><output></output></dd></div>
+        <div><dt>Left</dt><dd><span class="track"><i></i></span><output></output></dd></div>
       </dl>
-      <label class="check"><input type="checkbox" id="overlay"> Shade the cells the head can reach</label>
-    </section>
-
-    <section class="stats" aria-label="Game statistics">
-      <table>
-        <thead><tr><th scope="col"><span class="sr">Statistic</span></th><th scope="col" class="col0">Game</th><th scope="col" class="col1">Second</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Length</th><td data-stat="len"></td><td data-stat="len" class="col1"></td></tr>
-          <tr><th scope="row">Moves</th><td data-stat="moves"></td><td data-stat="moves" class="col1"></td></tr>
-          <tr><th scope="row">Moves per food</th><td data-stat="mpf"></td><td data-stat="mpf" class="col1"></td></tr>
-          <tr class="bestrow"><th scope="row">Your best</th><td id="best"></td><td class="col1"></td></tr>
-          <tr><th scope="row">Last game</th><td data-stat="last"></td><td data-stat="last" class="col1"></td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <p class="keys">Keys: <kbd>Space</kbd> play or pause, <kbd>.</kbd> step, <kbd>R</kbd> restart, <kbd>-</kbd> <kbd>+</kbd> speed, <kbd>O</kbd> shading, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> mode. In Play, arrows or WASD steer.</p>
-  </div>
+      <label class="check"><input type="checkbox" id="overlay"> Show reachable cells</label>
+    </div>
+    <table>
+      <thead><tr><th scope="col"><span class="sr">Statistic</span></th><th scope="col">First</th><th scope="col">Second</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Length</th><td data-stat="len"></td><td data-stat="len" class="col1"></td></tr>
+        <tr><th scope="row">Moves</th><td data-stat="moves"></td><td data-stat="moves" class="col1"></td></tr>
+        <tr><th scope="row">Moves per food</th><td data-stat="mpf"></td><td data-stat="mpf" class="col1"></td></tr>
+        <tr><th scope="row">Last game</th><td data-stat="last"></td><td data-stat="last" class="col1"></td></tr>
+      </tbody>
+    </table>
+    <p class="keys"><span><kbd>Space</kbd> pause</span> <span><kbd>.</kbd> step</span> <span><kbd>R</kbd> restart</span> <span><kbd>-</kbd> <kbd>+</kbd> speed</span> <span><kbd>I</kbd> details</span></p>
+  </section>
 </main>
 
 <article>
-  <section>
-    <h2>The idea</h2>
-    <p>A Snake program can score well because it learned something, or because a person wrote the clever part for it. From the outside the two look the same. This project keeps them apart and measures each one.</p>
-    <dl class="split">
-      <dt>Learned agent</dt>
-      <dd>A person wrote the sensors: after each possible move, can the head still reach the food and its own tail, how much room is left, what is nearby. A very small network learned by trial and error what to make of those numbers. Two of the numbers hint at a good move, but how to weigh them all was learned, and there is no search. The sensors do a real share of the work, so this is not learning from raw pixels.</dd>
-      <dt>Untrained network</dt>
-      <dd>The same sensors and the same network with random weights. Whatever it manages comes from the set-up alone. The gap between it and the learned agent is what training added.</dd>
-      <dt>Perfect solver</dt>
-      <dd>No learning at all. It follows one loop through every square and takes shortcuts when they are safe, so it always fills the board. It is the ceiling.</dd>
-    </dl>
-  </section>
   <section aria-labelledby="bench">
-    <h2 id="bench">Scores compared</h2>
-    <p>Mean food eaten per game, out of 397. Lines on the bars show the 95% interval.</p>
+    <h2 id="bench">Average score</h2>
+    <p>Out of 397, a completely full board.</p>
     <ul id="chart"></ul>
+    <p class="fine">The thin line on each bar is the 95% interval. Game counts are in the README.</p>
+  </section>
+  <section>
+    <h2>Learned or hand-written?</h2>
+    <p>A Snake program can score well because it learned to, or because a person wrote the clever part. This project measures both.</p>
+    <p><b>The learned agent</b> gets hand-written sensors: how much room each move leaves, and how far the food and its tail are. What to do with them it learned by trial and error, with no search.</p>
+    <p><b>The untrained network</b> has the same sensors and random weights. The gap between the two is what training added.</p>
+    <p><b>The perfect solver</b> learned nothing. It follows a fixed loop with safe shortcuts and always wins.</p>
   </section>
 </article>
 

@@ -32,6 +32,7 @@
   });
   function byId(id) { return players.filter(function (p) { return p.id === id; })[0] || players[0]; }
 
+  var touchy = window.matchMedia('(pointer: coarse)').matches;
   var app = $('#app');
   var state = { mode: 'watch', running: !reduced, speed: 3, overlay: false, due: 0, last: null, restartAt: 0 };
 
@@ -127,7 +128,7 @@
   var colors = {};
   function readColors() {
     var css = getComputedStyle(document.documentElement);
-    ['board', 'dot', 'head', 'tail', 'eye', 'food', 'reach'].forEach(function (k) {
+    ['board', 'grid', 'head', 'neck', 'tail', 'food', 'shine', 'reach'].forEach(function (k) {
       colors[k] = css.getPropertyValue('--' + k).trim();
     });
     panes.forEach(function (p) { p.dirty = true; });
@@ -159,38 +160,50 @@
       }
       ctx.fill();
     }
-    ctx.fillStyle = colors.dot;
-    var dot = Math.max(1, Math.round(s * 0.09));
-    for (c = 0; c < E.CELLS; c++) ctx.fillRect(Math.round(cx(c) - dot / 2), Math.round(cy(c) - dot / 2), dot, dot);
+    var line = Math.max(1, Math.round(px / 620));
+    ctx.fillStyle = colors.grid;
+    for (i = 0; i <= E.N; i++) {
+      var at = Math.min(px - line, Math.round(i * s));
+      ctx.fillRect(at, 0, line, px);
+      ctx.fillRect(0, at, px, line);
+    }
+    var block = function (cell, size, radius) {
+      ctx.beginPath();
+      ctx.roundRect(cx(cell) - size / 2, cy(cell) - size / 2, size, size, radius);
+      ctx.fill();
+    };
 
     if (g.food >= 0) {
       ctx.fillStyle = colors.food;
-      ctx.beginPath(); ctx.arc(cx(g.food), cy(g.food), s * 0.34, 0, 7); ctx.fill();
-      ctx.strokeStyle = colors.food; ctx.lineWidth = Math.max(1, s * 0.07);
-      ctx.beginPath(); ctx.arc(cx(g.food), cy(g.food), s * 0.5, 0, 7); ctx.stroke();
+      block(g.food, s * 0.84, s * 0.16);
+      ctx.fillStyle = colors.shine;
+      ctx.beginPath(); ctx.arc(cx(g.food) - s * 0.17, cy(g.food) - s * 0.17, s * 0.09, 0, 7); ctx.fill();
     }
 
-    // body: joined segments, tail first so the newer part lies on top
-    var cells = E.snake(g), L = cells.length, head = hex(colors.head), tail = hex(colors.tail);
-    ctx.lineCap = 'round';
+    // Blocks that darken towards the tail. A short link joins each block to the next
+    // one, so the path can still be followed when the snake lies next to itself.
+    var cells = E.snake(g), L = cells.length, neck = hex(colors.neck), tail = hex(colors.tail);
     for (i = L - 1; i > 0; i--) {
-      var t = i / Math.max(1, L - 1);
-      ctx.strokeStyle = 'rgb(' + head.map(function (v, k) { return Math.round(v + (tail[k] - v) * t); }).join(',') + ')';
-      ctx.lineWidth = s * (0.74 - 0.3 * t);
-      ctx.beginPath(); ctx.moveTo(cx(cells[i]), cy(cells[i])); ctx.lineTo(cx(cells[i - 1]), cy(cells[i - 1])); ctx.stroke();
+      var t = i / Math.max(1, L - 1), c0 = cells[i], c1 = cells[i - 1];
+      var shade = function (k) { return 'rgb(' + neck.map(function (v, j) { return Math.round(k * (v + (tail[j] - v) * t)); }).join(',') + ')'; };
+      ctx.fillStyle = shade(0.62);
+      var w = s * 0.46, mx = (cx(c0) + cx(c1)) / 2, my = (cy(c0) + cy(c1)) / 2;
+      ctx.fillRect(mx - w / 2, my - w / 2, w, w);
+      ctx.fillStyle = shade(1);
+      block(c0, s * 0.86, s * 0.14);
     }
 
     var h = cells[0], fx = E.DC[g.dir], fy = E.DR[g.dir], x = cx(h), y = cy(h);
     // after a crash the direction has turned but the head has not moved
     if (g.done === E.DIED && L > 1) { fx = x === cx(cells[1]) ? 0 : Math.sign(x - cx(cells[1])); fy = y === cy(cells[1]) ? 0 : Math.sign(y - cy(cells[1])); }
     ctx.fillStyle = colors.head;
-    ctx.beginPath(); ctx.arc(x, y, s * 0.47, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(x + fx * s * 0.2, y + fy * s * 0.2, s * 0.36, 0, 7); ctx.fill();
-    ctx.fillStyle = colors.eye;
+    block(h, s * 0.9, s * 0.18);
     [-1, 1].forEach(function (side) {
-      ctx.beginPath();
-      ctx.arc(x + fx * s * 0.22 - fy * side * s * 0.19, y + fy * s * 0.22 + fx * side * s * 0.19, s * 0.11, 0, 7);
-      ctx.fill();
+      var ex = x + fx * s * 0.2 - fy * side * s * 0.2, ey = y + fy * s * 0.2 + fx * side * s * 0.2;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ex, ey, s * 0.13, 0, 7); ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.arc(ex + fx * s * 0.03, ey + fy * s * 0.03, s * 0.065, 0, 7); ctx.fill();
     });
   }
 
@@ -211,10 +224,11 @@
         $$('[data-stat="mpf"]')[p.index].textContent = g.score ? (g.T / g.score).toFixed(1) : '-';
         if (p.index === 0) showThinking(p);
       }
-      var msg = p.over;
-      if (human && p.over) msg = p.over + '. Press an arrow or swipe to go again';
-      else if (human && !p.started) msg = 'Press an arrow key or swipe to start';
-      else if (human && !state.running) msg = 'Paused';
+      // While a game can still be played its messages go above the board: on top of it
+      // they could hide the food.
+      var msg = p.over, how = touchy ? 'Swipe' : 'Press an arrow key';
+      if (human && p.over) msg = p.over + '. ' + how + ' to go again';
+      if (human) setText($('.youlabel'), p.over ? 'Game over' : !p.started ? how + ' to start' : state.running ? 'You' : 'Paused');
       p.banner.hidden = !msg;
       setText(p.banner, msg);
       setText($$('[data-stat="last"]')[p.index], p.last || '-');
@@ -265,22 +279,18 @@
   /* ---------- layout ---------- */
 
   function fit() {
-    var phone = window.matchMedia('(max-width: 800px) and (orientation: portrait), (max-width: 560px)').matches;
-    var sideways = window.matchMedia('(max-height: 500px) and (orientation: landscape) and (min-width: 561px)').matches;
-    var thumbs = state.mode === 'play' && window.matchMedia('(pointer: coarse)').matches;
-    var width = $('main').clientWidth - 32, size;
-    var top = $('#boards').getBoundingClientRect().top + window.scrollY;
-    var race = state.mode === 'race';
-    if (phone) {
-      // leave room under or between the boards for the panel heads
-      var room = window.innerHeight - top;
-      size = Math.min(width, 420, race ? (room - 112) / 2 : thumbs ? room - 250 : Math.max(280, room - 120));
-      size = Math.max(size, 220);
-    } else {
-      var side = sideways ? 232 : race ? 280 : 340;
-      var each = race ? (width - side - 24 - 16) / 2 : width - side - 24;
-      size = Math.max(sideways ? 180 : 240, Math.min(each, window.innerHeight - top - 62, 680));
-    }
+    var is = function (q) { return window.matchMedia(q).matches; };
+    var stacked = is('(max-width: 800px) and (orientation: portrait), (max-width: 560px)');
+    var sideways = is('(max-height: 500px) and (orientation: landscape) and (min-width: 561px)');
+    var race = state.mode === 'race', width = $('main').clientWidth - 32;
+    var tall = function (id) { var h = $(id).offsetHeight; return h ? h + 10 : 0; };
+    var room = window.innerHeight - $('#boards').getBoundingClientRect().top - window.scrollY - 52 - 8;
+    if (!sideways) room -= tall('#bar') + tall('#dpad');
+    else width -= 24 + 250;                                   // the controls sit beside the board
+    if (race && stacked) room = (room - 52 - 4) / 2;
+    else if (race) width = (width - 20) / 2;
+    else if (state.mode === 'watch' && is('(min-width: 1180px)')) width -= 2 * 280; // room for the details
+    var size = Math.max(sideways || race && stacked ? 160 : 220, Math.min(width, room, 760));
     app.style.setProperty('--size', Math.floor(size) + 'px');
     panes.forEach(function (p) { p.dirty = true; });
   }
@@ -296,10 +306,8 @@
   }
 
   function describe() {
-    var human = state.mode === 'play';
     var net = state.mode === 'watch' && !!panes[0].player.net;
-    setText($('#about'), human ? 'Arrows, WASD, swipes or the buttons steer. Eat as much as you can.'
-      : state.mode === 'race' ? 'Both boards move at the same speed. A new race starts when both games are over.'
+    setText($('#about'), state.mode === 'race' ? 'Both boards move at the same speed. A new race starts when both games are over.'
         : panes[0].player.note);
     $('#thinking').hidden = !net;
   }
@@ -312,9 +320,6 @@
     panes[1].el.hidden = mode !== 'race';
     $('.pick', panes[0].el).hidden = human;
     $('.youlabel').hidden = !human;
-    $('#stepbtn').disabled = human;
-    $('#speedrow').hidden = human;
-    $('.col0').textContent = mode === 'race' ? 'First' : 'Game';
     panes.forEach(function (p) { p.last = ''; });
     state.running = human || !reduced;
     restartAll();
@@ -381,6 +386,11 @@
   $('#toggle').addEventListener('click', toggle);
   $('#stepbtn').addEventListener('click', stepOnce);
   $('#restart').addEventListener('click', restartAll);
+  $('#more').addEventListener('click', function () {
+    var open = $('#details').hidden;
+    $('#details').hidden = !open;
+    $('#more').setAttribute('aria-expanded', String(open));
+  });
   $('#speed').addEventListener('input', function (e) { setSpeed(Number(e.target.value)); });
   $('#overlay').addEventListener('change', function (e) { state.overlay = e.target.checked; panes[0].dirty = true; });
 
@@ -405,6 +415,7 @@
     else if (key === '+' || key === '=') setSpeed(state.speed + 1);
     else if (key === '-') setSpeed(state.speed - 1);
     else if (key === 'o' && state.mode !== 'play') { $('#overlay').click(); }
+    else if (key === 'i' && state.mode !== 'play') { $('#more').click(); }
     else if (key === '1' || key === '2' || key === '3') setMode(['watch', 'race', 'play'][key - 1]);
   });
 
@@ -465,8 +476,8 @@
         }
       } else bar.className = 'bar empty';
       var detail = 'Learned: ' + r.learned + '. Help: ' + r.search + '.';
-      if (num(r.n)) detail += ' ' + r.n + (r.n === 1 ? ' game.' : ' games.');
-      if (num(r.lo) && num(r.hi)) detail += ' 95% interval ' + r.lo + ' to ' + r.hi + '.';
+      if (/^New agent/.test(r.name)) li.className = 'new';
+      if (num(r.n)) li.title = r.n + ' games' + (num(r.lo) && num(r.hi) ? ', 95% interval ' + r.lo + ' to ' + r.hi : '');
       li.append(row, bar, el('p', 'how', detail));
       list.append(li);
     });
@@ -475,7 +486,6 @@
   /* ---------- start ---------- */
 
   readColors();
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
   // phone toolbars change the height while scrolling; the boards should not jump then
   var lastW = window.innerWidth, lastH = window.innerHeight;
   window.addEventListener('resize', function () {

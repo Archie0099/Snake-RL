@@ -28,7 +28,7 @@ Three things to read from this table:
 
 ## Watch it in a browser
 
-Open `web/index.html`. Nothing to install and no server needed. You can watch the trained agent and see how sure it is of each move, race two players side by side, or play yourself. It works on a phone too.
+Open `web/index.html`. Nothing to install and no server needed. You can watch the trained agent, race two players side by side, or play yourself. The Details button shows how sure the agent is of each move. It works on a phone too.
 
 ## Projects
 
