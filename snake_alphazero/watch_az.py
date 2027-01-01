@@ -83,7 +83,7 @@ def watch():
         print(f"Loaded {path}  (games trained: {meta.get('n_games', '?')}, "
               f"best mean-50: {meta.get('best_mean', 0):.1f})")
     else:
-        print("No checkpoint — UNTRAINED network. You're watching pure "
+        print("No checkpoint - UNTRAINED network. You're watching pure "
               "search + legality masking (Phase-2 sanity check).")
 
     pygame.init()

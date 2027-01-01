@@ -152,12 +152,12 @@ def watch():
         print(f"Loaded {CKPT}  (games trained: {meta.get('n_games', '?')}, "
               f"best mean-50: {meta.get('best_mean', 0):.1f})")
     else:
-        print("No az_best.pth here — copy one from ../snake_alphazero/. "
+        print("No az_best.pth here - copy one from ../snake_alphazero/. "
               "Running an UNTRAINED net (still safe via the flood-fill net).")
 
     pygame.init()
     screen = pygame.display.set_mode((GRID*CELL, GRID*CELL))
-    pygame.display.set_caption("Snake — AlphaZero + Flood-Fill Safety (hybrid)")
+    pygame.display.set_caption("Snake - AlphaZero + Flood-Fill Safety (hybrid)")
     font = pygame.font.SysFont("Arial", 20)
     clock = pygame.time.Clock()
     fps = 15

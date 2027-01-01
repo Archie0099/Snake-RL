@@ -208,7 +208,7 @@ def main():
         print(f"✓ Resumed from {resume}  (games={n_games}, "
               f"best mean-50={best_mean:.1f}, best={best_score})")
     else:
-        print("No checkpoint found — starting fresh.")
+        print("No checkpoint found - starting fresh.")
 
     buffer = ReplayBuffer(BUFFER_CAP)
     rng    = np.random.default_rng()
@@ -243,7 +243,7 @@ def main():
                 net.save(CKPT_BEST, meta=_meta(n_games, train_steps,
                                                best_mean, best_score))
                 _save_train_state(CKPT_BEST, opt, scores, MEAN_WINDOW)
-                print(f"  ★ New best mean-50: {best_mean:.1f} — saved {CKPT_BEST}")
+                print(f"  ★ New best mean-50: {best_mean:.1f} - saved {CKPT_BEST}")
 
             if n_games % SAVE_LATEST_EVERY == 0:
                 net.save(CKPT_LATEST, meta=_meta(n_games, train_steps,
@@ -260,7 +260,7 @@ def main():
         net.save(CKPT_LATEST, meta=_meta(n_games, train_steps,
                                          best_mean, best_score))
         _save_train_state(CKPT_LATEST, opt, scores, MEAN_WINDOW)
-        print(f"\n✓ Interrupted — progress saved to {CKPT_LATEST} "
+        print(f"\n✓ Interrupted - progress saved to {CKPT_LATEST} "
               f"(games={n_games}, best mean-50={best_mean:.1f})")
 
 

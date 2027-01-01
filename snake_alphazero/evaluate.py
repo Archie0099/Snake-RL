@@ -50,7 +50,7 @@ def main():
         meta = net.load(path)
         print(f"Loaded {path}  (games trained: {meta.get('n_games', '?')})")
     else:
-        print("No checkpoint found — evaluating an UNTRAINED network "
+        print("No checkpoint found - evaluating an UNTRAINED network "
               "(pure search + masking).")
 
     rng    = np.random.default_rng(0)

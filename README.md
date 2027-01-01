@@ -27,7 +27,7 @@ The best possible score is 397, which means every cell is filled. The DQN rows a
 
 Three things to read from this table:
 
-- **The new agent does get help, and the table shows what it is worth.** It sees the board through sensors I wrote: how many cells it could reach after each move, how far the food and its own tail are, and a small window around its head. Most of them only describe the board. One marks moves that get closer to the food and one marks pockets smaller than the snake, but how much any of it matters is learned: with random weights and the same sensors it scores 0.8. With the map sensors hidden, 40 minutes of training reached 90.6 and had stopped improving, so the sensors matter a lot too.
+- **The new agent does get help, and the table shows what it is worth.** It sees the board through hand-written sensors: how many cells it could reach after each move, how far the food and its own tail are, and a small window around its head. Most of them only describe the board. One marks moves that get closer to the food and one marks pockets smaller than the snake, but how much any of it matters is learned: with random weights and the same sensors it scores 0.8. With the map sensors hidden, 40 minutes of training reached 90.6 and had stopped improving, so the sensors matter a lot too.
 - **It is not directly comparable with AlphaZero.** The AlphaZero agent sees only the raw board and had to discover everything else, which is a harder problem. It is still the purest result here.
 - **The solver always wins, but slowly.** It needs about 94 moves per food. The learned agent needs about 29, but it traps itself in one game out of five.
 

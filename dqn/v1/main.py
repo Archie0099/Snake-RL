@@ -28,7 +28,7 @@ def train():
         agent.n_games = 10_000   # makes epsilon = 0.05 (nearly greedy)
         print(f"✓ Resumed from checkpoint  (ε = {max(0.05, 0.995**agent.n_games):.4f})")
     else:
-        print("No checkpoint found — starting fresh.")
+        print("No checkpoint found - starting fresh.")
 
     scores, mean_scores = [], []
     best_score = 0
@@ -36,7 +36,7 @@ def train():
     plt, ax = _setup_plot()
     live_plot = plt is not None
     if not live_plot:
-        print("No display detected — running in headless mode (text output only).")
+        print("No display detected - running in headless mode (text output only).")
 
     print("Training started. Ctrl+C to stop.\n")
 

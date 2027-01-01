@@ -57,15 +57,15 @@ def train():
     else:
         if os.path.exists(OLD_MODEL):
             print(f"Note: {OLD_MODEL} is from the old 3-channel architecture "
-                  f"and can't be loaded — starting fresh (file left untouched).")
-        print("No checkpoint found — starting fresh.")
+                  f"and can't be loaded - starting fresh (file left untouched).")
+        print("No checkpoint found - starting fresh.")
 
     scores, mean_scores = [], []
 
     plt, ax = _setup_plot()
     live_plot = plt is not None
     if not live_plot:
-        print("No display detected — running in headless mode (text output only).")
+        print("No display detected - running in headless mode (text output only).")
 
     print("Training started. Ctrl+C to stop (progress is saved).\n")
 
@@ -107,7 +107,7 @@ def train():
             if len(scores) >= 100 and mean_100 > best_mean:
                 best_mean = mean_100
                 agent.model.save(CKPT_BEST, meta=_meta(agent, best_mean, best_score))
-                print(f"  ★ New best mean-100: {best_mean:.1f} — saved {CKPT_BEST}")
+                print(f"  ★ New best mean-100: {best_mean:.1f} - saved {CKPT_BEST}")
 
             if agent.n_games % SAVE_LATEST_EVERY == 0:
                 agent.model.save(CKPT_LATEST, meta=_meta(agent, best_mean, best_score))
@@ -147,7 +147,7 @@ def train():
 
     except KeyboardInterrupt:
         agent.model.save(CKPT_LATEST, meta=_meta(agent, best_mean, best_score))
-        print(f"\n✓ Interrupted — progress saved to {CKPT_LATEST} "
+        print(f"\n✓ Interrupted - progress saved to {CKPT_LATEST} "
               f"(games={agent.n_games}, best mean-100={best_mean:.1f})")
 
 

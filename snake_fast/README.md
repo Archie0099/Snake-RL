@@ -6,7 +6,7 @@ A small agent that learned to fill the whole board, the same agent checking its 
 
 For each of the three possible moves, `engine.py` works out what the board would look like afterwards and describes it with 71 numbers:
 
-- **Map sensors (14 numbers):** how many cells can be reached, with and without waiting for the tail to move on, the path length to the food and to the tail, and how broken up the empty space is. These need a search over the whole board and I wrote them by hand.
+- **Map sensors (14 numbers):** how many cells can be reached, with and without waiting for the tail to move on, the path length to the food and to the tail, and how broken up the empty space is. These need a search over the whole board and are hand-written, not learned.
 - **Simple facts (8 numbers):** length, hunger, whether the move is straight, whether it eats, whether it gets closer to the food, and how many exits are left.
 - **Local window (49 numbers):** the 7 by 7 cells around the head, turned so that the snake always faces up, showing how long each cell stays blocked.
 
