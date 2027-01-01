@@ -4,8 +4,10 @@ train.py - teach the agent from scratch by playing itself (PPO).
     python train.py --hours 2.5        # starts from random weights
     python train.py --hours 1 --resume
 
-Reward: +1 per food, -1 for dying, +5 for filling the board. No examples, no
-teacher and no distance shaping. A new agent dies long before the board gets
+Reward: +1 per food, -1 for dying, +5 for filling the board, and a tiny cost per
+move. Without that cost, circling for ever on a nearly full board is free while
+going for the last foods is risky, and the agent learns to stall until it starves.
+No examples, no teacher and no distance shaping. A new agent dies long before the board gets
 crowded, so half of the new games start from longer positions the agent reached
 itself earlier in training (see Positions). Writes to --out:
     agent.npz    best policy so far by test games (this is what plays)
@@ -84,6 +86,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "runs"))
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--restarts", type=float, default=0.5, help="share of games started from saved positions")
+    ap.add_argument("--move-cost", type=float, default=0.002)
     ap.add_argument("--no-map", action="store_true",
                     help="experiment: hide the path and flood-fill sensors, leaving only the local view")
     a = ap.parse_args()
@@ -134,7 +137,7 @@ def main():
                     act = torch.multinomial(logp.exp(), 1)
                 ACT[t], LOGP[t], VAL[t] = act[:, 0].numpy(), logp.gather(1, act)[:, 0].numpy(), v.numpy()
                 ate, done = games.step(ACT[t])
-                REW[t] = FOOD * ate + np.where(done == E.WON, WIN, np.where(done > 0, DEATH, 0.0))
+                REW[t] = FOOD * ate - a.move_cost + np.where(done == E.WON, WIN, np.where(done > 0, DEATH, 0.0))
                 DONE[t] = done > 0
                 over = done > 0
                 recent += [(int(s), int(d)) for s, d in zip(games.final_score[over & fresh], done[over & fresh])]
