@@ -4,6 +4,11 @@ Reinforcement-learning agents that play Snake on a 20 by 20 grid, built around a
 
 The newest agent fills the entire board in about 80 percent of its games with no search at all. It learned that from scratch in 75 minutes on a two-core laptop with no graphics card.
 
+**Live demo:** https://archie0099.github.io/Snake-RL/
+
+<p align="center"><img src="docs/agent.gif" alt="The new agent growing from an empty board until the snake fills all 400 cells" width="440"></p>
+<p align="center">One full game by the new agent, no search, sped up. It fills the board like this in about 80 percent of its games.</p>
+
 ## Results
 
 The best possible score is 397, which means every cell is filled. The DQN rows and the AlphaZero network alone were measured just before the latest bug fixes, which do not change how those agents choose moves.
@@ -28,7 +33,7 @@ Three things to read from this table:
 
 ## Watch it in a browser
 
-Open `web/index.html`. Nothing to install and no server needed. You can watch the trained agent, play against it, race it against the older agents, or play alone. The heat map colours every cell by its distance from the head, and the Details button shows how sure the agent is of each move. It works on a phone too.
+Use the live demo above, or open `web/index.html` from a copy of this repository. Nothing to install and no server needed. You can watch the trained agent, play against it, race it against the older agents, or play alone. The heat map colours every cell by its distance from the head, and the Details button shows how sure the agent is of each move. It works on a phone too.
 
 ## Projects
 
