@@ -106,7 +106,7 @@
   function finish(p, why) {
     var human = isYou(p);
     if (human) why = why.replace('its own', 'your own');
-    p.over = p.game.done === E.WON ? 'Filled the whole board!' : why + ' at ' + p.game.score;
+    p.over = p.game.done === E.WON ? 'Filled the whole board: 397 out of 397' : why + ' at ' + p.game.score;
     if (p.index === 0 || p.game.done === E.WON) Sound.play(p.game.done === E.WON ? 'win' : 'crash');
     p.last = p.over;
     p.overAt = performance.now();
@@ -141,10 +141,13 @@
   function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
 
   function refresh(now) {
+    // blocks slide between cells, unless the game stands still or runs too fast to see it
+    var playing = state.running && (!hands() || (panes[0].started && !panes[0].over));
+    var glide = playing && (hands() || SPEEDS[state.speed] <= 60) ? Math.min(1, state.due) : 1;
     active().forEach(function (p) {
       var g = p.game, human = isYou(p);
-      if (p.dirty || g.done === E.WON) { // a full board keeps shimmering
-        Draw(p, state.heat, reduced);
+      Draw(p, { heat: state.heat, calm: reduced, glide: glide });
+      if (p.dirty) {
         p.dirty = false;
         setText(p.score, String(g.score));
         p.canvas.setAttribute('aria-label', 'Snake board, score ' + g.score + (p.over ? ', ' + p.over : ''));
