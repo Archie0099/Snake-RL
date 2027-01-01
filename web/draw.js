@@ -11,7 +11,17 @@
     var a = HEAT[Math.floor(t)], b = HEAT[Math.floor(t) + 1], f = t % 1;
     return 'rgb(' + a.map(function (v, k) { return Math.round(v + (b[k] - v) * f); }).join(',') + ')';
   }
-  function rect(c, x, y, w, r) { c.beginPath(); c.roundRect(x, y, w, w, r); c.fill(); }
+  function rect(c, x, y, w, r) { // a rounded square
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, w, r);
+    else { // browsers from before 2022, such as iOS 15
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + w, r); c.arcTo(x + w, y + w, x, y + w, r);
+      c.arcTo(x, y + w, x, y, r); c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+    c.fill();
+  }
   function disc(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
 
   /* Where the tail was before this move, so that it can slide too. */

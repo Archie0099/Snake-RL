@@ -15,8 +15,29 @@ A body cell empties itself: with length L at move T, a cell entered at move s ca
 be entered again on the k-th move from now if k >= s + L - T.
 """
 
+import hashlib
+import os
+
+import numba
 import numpy as np
 from numba import njit, prange
+
+
+def _cache_folder():
+    """A folder for compiled code, named after everything that goes into it. numba only
+    notices changes in the file a function lives in, so after an edit here the solver
+    and the look-ahead would go on playing by the old rules."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    digest = hashlib.sha256(numba.__version__.encode())
+    for name in sorted(os.listdir(here)):
+        if name.endswith(".py"):
+            with open(os.path.join(here, name), "rb") as f:
+                digest.update(f.read())
+    base = numba.config.CACHE_DIR or os.path.join(here, "__pycache__")
+    return os.path.join(base, "numba-" + digest.hexdigest()[:12])
+
+
+numba.config.CACHE_DIR = _cache_folder()       # before the first @njit, here and in net.py
 
 N, CELLS = 20, 400
 FREE = -100000

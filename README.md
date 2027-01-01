@@ -105,4 +105,4 @@ They check that the compiled game plays exactly like the original simulator, tha
 
 ## Requirements
 
-Python 3.9 or newer, with PyTorch, NumPy and pygame. `snake_fast` uses numba instead of pygame. Everything runs on a CPU.
+Python 3.10 or newer, with PyTorch, NumPy and pygame. `snake_fast` uses numba instead of pygame. Everything runs on a CPU. Tested with Python 3.10, PyTorch 2.12, NumPy 2.2, numba 0.68 and pygame 2.6.

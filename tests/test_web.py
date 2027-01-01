@@ -255,3 +255,25 @@ def test_every_script_and_style_the_page_loads_is_shipped():
     files = re.findall(r'(?:src|href)="([^"#:]+)"', page)
     assert {"draw.js", "sound.js", "app.js", "engine.js", "style.css"} <= set(files)
     assert all((ROOT / "web" / f).exists() for f in files)
+
+
+@needs_node
+@pytest.mark.parametrize("modern", [True, False])
+def test_board_draws_with_and_without_round_rect(modern):
+    """Older phones have no canvas roundRect, which used to leave the board blank."""
+    js = """
+      const fs = require('fs'), [dir, modern] = process.argv.slice(1), calls = {}; global.window = global;
+      for (const f of ['engine.js', 'draw.js']) (0, eval)(fs.readFileSync(dir + '/' + f, 'utf8'));
+      const ctx = new Proxy({}, {
+        get: (t, k) => k in t ? t[k] : k === 'roundRect' && modern !== 'true' ? undefined : () => { calls[k] = (calls[k] || 0) + 1; },
+        set: (t, k, v) => { t[k] = v; return true; }
+      });
+      const canvas = { clientWidth: 600, width: 0, height: 0, getContext: () => ctx };
+      window.SnakeDraw({ canvas, game: window.SnakeEngine.newGame(), over: '' }, { heat: false, calm: true, glide: 1 });
+      console.log(JSON.stringify(calls));
+    """
+    run = subprocess.run([NODE, "-e", js, str(ROOT / "web"), str(modern).lower()], capture_output=True, text=True, timeout=30)
+    assert run.returncode == 0, run.stderr
+    calls = json.loads(run.stdout)
+    blocks = calls.get("roundRect", 0) if modern else calls.get("arcTo", 0) / 4
+    assert blocks == 4                                     # three snake blocks and the food
